@@ -6,10 +6,10 @@
 # ===== 构建中间产物 =====
 tvdesk/build/
 
-# ===== 历史 APK / 第三方 APK（只保留 v2.5 两个交付包）=====
+# ===== APK：保留所有本项目编译产物，排除第三方影视仓包 =====
 *.apk
-!TVDesk-v2.5.apk
-!TVDesk-v2.5-tcl.apk
+!TVDesk-v*.apk
+!TVCateProxy-v*.apk
 
 # ===== 测试截图 =====
 shot-*.png
@@ -25,7 +25,6 @@ ui2.xml
 # ===== 影视仓临时配置与第三方包 =====
 tvconfig/
 ysc.apk
-TVCateProxy-v1.0.apk
 probe_result.json
 probe_sources.py
 推送接口.bat
