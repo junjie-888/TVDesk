@@ -1,0 +1,38 @@
+# ===== 签名密钥（绝不可提交）=====
+*.jks
+*.keystore
+*.idsig
+
+# ===== 构建中间产物 =====
+tvdesk/build/
+
+# ===== 历史 APK / 第三方 APK（只保留 v2.5 两个交付包）=====
+*.apk
+!TVDesk-v2.5.apk
+!TVDesk-v2.5-tcl.apk
+
+# ===== 测试截图 =====
+shot-*.png
+s1.png
+s2.png
+s3.png
+
+# ===== 其他临时项目 / 调试文件 =====
+tvproxy/
+u.xml
+ui2.xml
+
+# ===== 影视仓临时配置与第三方包 =====
+tvconfig/
+ysc.apk
+TVCateProxy-v1.0.apk
+probe_result.json
+probe_sources.py
+推送接口.bat
+
+# ===== 本地工具 / 缓存 / 会话数据 =====
+.tools/
+apkx/
+.workbuddy-ai/
+__pycache__/
+*.pyc

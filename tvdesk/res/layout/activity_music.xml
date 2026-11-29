@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_deep"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingLeft="120dp"
+    android:paddingRight="120dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/music_badge"
+        android:textColor="#FF5A93FF"
+        android:textSize="14sp"
+        android:letterSpacing="0.2" />
+
+    <TextView
+        android:id="@+id/tvMusicTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:ellipsize="marquee"
+        android:gravity="center"
+        android:singleLine="true"
+        android:text="@string/music_default_title"
+        android:textColor="#FFF2F5FA"
+        android:textSize="38sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvMusicState"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/music_playing"
+        android:textColor="#FF8A94A6"
+        android:textSize="17sp" />
+
+    <TextView
+        android:id="@+id/tvMusicRemain"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="30dp"
+        android:textColor="#FF5A93FF"
+        android:textSize="26sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="44dp"
+        android:text="@string/music_hint_stop"
+        android:textColor="#FF4A5568"
+        android:textSize="14sp" />
+</LinearLayout>
