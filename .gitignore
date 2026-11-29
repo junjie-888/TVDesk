@@ -6,10 +6,9 @@
 # ===== 构建中间产物 =====
 tvdesk/build/
 
-# ===== APK：仓库只保留 v2.0 及以上的本项目编译产物 =====
+# ===== APK：仓库只保留 v2.0 及以上的 TVDesk 编译产物 =====
 *.apk
 !TVDesk-v*.apk
-!TVCateProxy-v*.apk
 TVDesk-v1.*.apk
 
 # ===== 测试截图 =====
