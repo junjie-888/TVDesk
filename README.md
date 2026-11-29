@@ -1,5 +1,5 @@
 # TVDesk
-
+本程序AI编写 为离线电视提供时间显示 时间翻页时钟屏保 
 一个极简的 Android TV 桌面（Launcher），面向电视遥控器操作设计。
 
 当前版本：**v2.5**（Android 7.0 / API 24 及以上）
@@ -16,7 +16,10 @@
 - 桌面图标显示 / 隐藏管理
 - 主页守护：按遥控器「桌面」键拉回 TVDesk（TCL 等固件适用）
 - 配置本地 JSON 备份，断电 / 清数据后自动恢复
-<img width="1920" height="1080" alt="shot-tcl-ss-v15" src="https://github.com/user-attachments/assets/2bed5df2-0b59-4900-b614-72df85219225" />
+- <img width="1920" height="1080" alt="shot-v14i-final" src="https://github.com/user-attachments/assets/fb85c90b-6d8f-44df-b455-556764e37792" />
+<img width="1920" height="1080" alt="shot-v14h-screensaver" src="https://github.com/user-attachments/assets/a3b669b1-39fb-4bde-b9d8-b8675f930f9d" />
+
+
 
 ## 发布包
 
