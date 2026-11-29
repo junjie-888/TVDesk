@@ -16,8 +16,8 @@
 - 桌面图标显示 / 隐藏管理
 - 主页守护：按遥控器「桌面」键拉回 TVDesk（TCL 等固件适用）
 - 配置本地 JSON 备份，断电 / 清数据后自动恢复
-- <img width="1920" height="1080" alt="shot-v14i-final" src="https://github.com/user-attachments/assets/fb85c90b-6d8f-44df-b455-556764e37792" />
-<img width="1920" height="1080" alt="shot-v14h-screensaver" src="https://github.com/user-attachments/assets/a3b669b1-39fb-4bde-b9d8-b8675f930f9d" />
+<img width="1920" height="1080" alt="shot-tcl-ss-home" src="https://github.com/user-attachments/assets/0a1250ea-6ce2-4062-a0cb-bb2cfe4c67af" />
+<img width="1920" height="1080" alt="shot-tcl-screensaver-v22" src="https://github.com/user-attachments/assets/dd81d4c7-8488-4697-a266-ec84a6d1cde2" />
 
 
 
