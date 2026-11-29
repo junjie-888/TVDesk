@@ -16,6 +16,7 @@
 - 桌面图标显示 / 隐藏管理
 - 主页守护：按遥控器「桌面」键拉回 TVDesk（TCL 等固件适用）
 - 配置本地 JSON 备份，断电 / 清数据后自动恢复
+<img width="1920" height="1080" alt="shot-tcl-ss-v15" src="https://github.com/user-attachments/assets/2bed5df2-0b59-4900-b614-72df85219225" />
 
 ## 发布包
 
