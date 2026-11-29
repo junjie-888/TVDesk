@@ -54,7 +54,9 @@ build.bat
 ## 安装
 
 Windows 上直接双击 `安装TVDesk.bat`，或按 `使用说明.md` 中的手动步骤操作。
-注意：从旧版本升级时，若签名不同需要先卸载旧版。
+注意：仓库不包含 adb 工具，脚本默认使用 `%~dp0.tools\platform-tools\adb.exe`；
+请自行准备 adb 并修改脚本中的 `ADB` 路径，或换成 PATH 中的 adb。
+从旧版本升级时，若签名不同需要先卸载旧版。
 
 ## 已知限制
 
