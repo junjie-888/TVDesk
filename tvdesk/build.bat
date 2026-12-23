@@ -12,7 +12,7 @@ set PYTHON=C:\Users\Administrator\.workbuddy-ai\binaries\python\versions\3.13.12
 set PATH=%JAVA_HOME%\bin;%PATH%
 
 set OUT=build
-set APKNAME=TVDesk-v2.6.apk
+set APKNAME=TVDesk-v2.7.apk
 
 if exist %OUT% rmdir /s /q %OUT%
 mkdir %OUT%\gen
@@ -24,7 +24,7 @@ call "%BT%\aapt2.exe" compile --dir res -o %OUT%\res.zip
 if errorlevel 1 goto :err
 
 echo [2/7] aapt2 link
-call "%BT%\aapt2.exe" link -o %OUT%\base.apk -I "%PLATFORM%" --manifest AndroidManifest.xml -R %OUT%\res.zip --java %OUT%\gen --min-sdk-version 24 --target-sdk-version 24 --version-code 17 --version-name 2.6 --auto-add-overlay
+call "%BT%\aapt2.exe" link -o %OUT%\base.apk -I "%PLATFORM%" --manifest AndroidManifest.xml -R %OUT%\res.zip --java %OUT%\gen --min-sdk-version 19 --target-sdk-version 19 --version-code 18 --version-name 2.7 --auto-add-overlay
 if errorlevel 1 goto :err
 
 echo [3/7] javac
@@ -35,7 +35,7 @@ echo [4/7] d8 dex
 pushd %OUT%\classes
 "%JAR%" cf ..\classes.jar .
 popd
-"%JAVA%" -cp "%BT%\lib\d8.jar" com.android.tools.r8.D8 --release --min-api 24 --lib "%PLATFORM%" --output %OUT%\dex %OUT%\classes.jar
+"%JAVA%" -cp "%BT%\lib\d8.jar" com.android.tools.r8.D8 --release --min-api 19 --lib "%PLATFORM%" --output %OUT%\dex %OUT%\classes.jar
 if errorlevel 1 goto :err
 
 echo [5/7] pack dex
@@ -52,12 +52,12 @@ if not exist keystore.jks (
   "%JAVA_HOME%\bin\keytool.exe" -genkeypair -keystore keystore.jks -alias tvdesk -keyalg RSA -keysize 2048 -validity 10950 -storepass tvdesk123 -keypass tvdesk123 -dname "CN=TV Desk,OU=Dev,O=TVDesk,L=Beijing,S=Beijing,C=CN"
   if errorlevel 1 goto :err
 )
-"%JAVA%" -jar "%BT%\lib\apksigner.jar" sign --ks keystore.jks --ks-key-alias tvdesk --ks-pass pass:tvdesk123 --key-pass pass:tvdesk123 --min-sdk-version 24 --v1-signing-enabled true --out "..\%APKNAME%" %OUT%\aligned.apk
+"%JAVA%" -jar "%BT%\lib\apksigner.jar" sign --ks keystore.jks --ks-key-alias tvdesk --ks-pass pass:tvdesk123 --key-pass pass:tvdesk123 --min-sdk-version 19 --v1-signing-enabled true --out "..\%APKNAME%" %OUT%\aligned.apk
 if errorlevel 1 goto :err
 
 echo.
 echo ==== verify ====
-"%JAVA%" -jar "%BT%\lib\apksigner.jar" verify --min-sdk-version 24 --print-certs "..\%APKNAME%"
+"%JAVA%" -jar "%BT%\lib\apksigner.jar" verify --min-sdk-version 19 --print-certs "..\%APKNAME%"
 call "%BT%\aapt.exe" dump badging "..\%APKNAME%" | findstr /b "package sdkVersion targetSdkVersion application-label launchable"
 echo.
 echo BUILD OK: %~dp0..\%APKNAME%

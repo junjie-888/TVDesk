@@ -131,7 +131,7 @@
     <string name="icon_move_canceled">已取消移动</string>
     <string name="on">已开启</string>
     <string name="off">已关闭</string>
-    <string name="about_text">电视桌面 v2.6\n\n· 简洁的电视应用桌面\n· 翻页时钟屏保，空闲自动启动\n· 定时播放音乐，可设多组\n· 内置《渔舟唱晚》，无需外部文件\n· 本地视频播放器，扫盘选片即播\n· 长按图标可移动位置或隐藏\n· 主页守护一键切换（适配宾馆模式）\n· 支持 Android 7.0+（API 24）\n\n技术支持：POWER BY JUNJIE\n\n若按遥控器「桌面」键回到的不是本应用，请在本页选择「设为默认桌面」，或在系统设置里把本应用设为默认主屏幕。</string>
+    <string name="about_text">电视桌面 v2.7\n\n· 简洁的电视应用桌面\n· 翻页时钟屏保，空闲自动启动\n· 定时播放音乐，可设多组\n· 内置《渔舟唱晚》，无需外部文件\n· 本地视频播放器，扫盘选片即播\n· 长按图标可移动位置或隐藏\n· 主页守护一键切换（适配宾馆模式）\n· 支持 Android 4.4+（API 19）\n\n技术支持：POWER BY JUNJIE\n\n若按遥控器「桌面」键回到的不是本应用，请在本页选择「设为默认桌面」，或在系统设置里把本应用设为默认主屏幕。</string>
     <string name="menu_title">菜单</string>
     <string name="menu_screensaver">进入时钟屏保</string>
     <string name="menu_settings">设置</string>
