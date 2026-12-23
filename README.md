@@ -23,6 +23,8 @@
 
 ## 发布包
 
+所有编译好的 APK 都放在 [GitHub Releases](https://github.com/junjie-888/TVDesk/releases) 里，可直接下载，不存放在 `main` 分支。
+
 | 文件 | 说明 |
 | --- | --- |
 | `TVDesk-v2.7.apk` | 通用包，声明 HOME 入口，适用于允许第三方桌面的设备 |
