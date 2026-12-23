@@ -16,10 +16,6 @@
 - 桌面图标显示 / 隐藏 / 移动排序管理（长按图标可移动位置或隐藏）
 - 主页守护：按遥控器「桌面」键拉回 TVDesk（TCL 等固件适用，已适配宾馆模式）
 - 配置本地 JSON 备份，断电 / 清数据后自动恢复
-<img width="1920" height="1080" alt="shot-tcl-ss-home" src="https://github.com/user-attachments/assets/0a1250ea-6ce2-4062-a0cb-bb2cfe4c67af" />
-<img width="1920" height="1080" alt="shot-tcl-screensaver-v22" src="https://github.com/user-attachments/assets/dd81d4c7-8488-4697-a266-ec84a6d1cde2" />
-
-
 
 ## 发布包
 
