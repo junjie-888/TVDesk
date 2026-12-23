@@ -287,6 +287,33 @@ public final class SourceManager {
     }
 
     /**
+     * 当前设备是否能真正呼出「系统信源面板」：
+     * 要么支持标准 VIEW_INPUTS，要么能解析到 TCL 的 ShowWindowService。
+     * 两者都没有时（如小米电视2），该入口无效，界面上应隐藏，避免点了没反应。
+     */
+    public static boolean canOpenSystemPanel(Context ctx) {
+        if (hasSystemPanel(ctx)) {
+            return true;
+        }
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            String[][] targets = {
+                    {"com.tcl.sourcemananger", "com.tcl.insrc.ShowWindowService", "com.tcl.insrc.SHOW_WINDOW"},
+                    {"com.tcl.sourcemanager", "com.tcl.insrc.ShowWindowService", "com.tcl.insrc.SHOW_WINDOW"}
+            };
+            for (String[] t : targets) {
+                Intent it = new Intent(t[2]);
+                it.setComponent(new ComponentName(t[0], t[1]));
+                if (pm.resolveService(it, 0) != null) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /**
      * 拉起固件自己的信源面板（TCL 已验证可用）。
      * 试遍已知的 TCL Service 入口，成功返回 true。
      */

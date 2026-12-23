@@ -26,6 +26,9 @@ public class HomeActivity extends BaseActivity {
 
     private static final String[] WEEKS = {"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"};
 
+    /** 应用网格里固定的「本地视频」快捷图标（虚拟项，不参与隐藏/移动/排序持久化） */
+    private static final String VIDEO_SHORTCUT_PKG = "@tvdesk_local_video";
+
     private GridView grid;
     private AppAdapter adapter;
     private FlipClockView flipClock;
@@ -137,6 +140,7 @@ public class HomeActivity extends BaseActivity {
         handler.removeCallbacks(ticker);
         handler.post(ticker);
         scheduleIdle();
+        autoCheckUpdate();
         if (adapter.getCount() > 0) {
             grid.post(new Runnable() {
                 @Override
@@ -241,16 +245,32 @@ public class HomeActivity extends BaseActivity {
 
     // ===================== 应用 =====================
 
+    /** 构造「本地视频」虚拟图标项 */
+    private AppInfo makeVideoShortcut() {
+        AppInfo info = new AppInfo();
+        info.packageName = VIDEO_SHORTCUT_PKG;
+        info.activityName = "";
+        info.label = getString(R.string.menu_video);
+        try {
+            info.icon = getResources().getDrawable(R.drawable.btn_video);
+        } catch (Throwable ignored) {
+        }
+        return info;
+    }
+
     private void reloadApps(boolean force) {
         if (moveMode) {
             return;
         }
         List<AppInfo> list = AppRepository.load(this);
+        int realCount = list.size();
+        // 把「本地视频」快捷图标放在网格首位，与其他应用同排
+        list.add(0, makeVideoShortcut());
         currentApps = new ArrayList<AppInfo>(list);
         boolean changed = adapter.setItems(list);
         if (changed || force) {
-            tvAppCount.setText(getString(R.string.app_count, list.size()));
-            if (list.isEmpty()) {
+            tvAppCount.setText(getString(R.string.app_count, realCount));
+            if (list.size() <= 1) {
                 Toast.makeText(this, R.string.no_apps, Toast.LENGTH_SHORT).show();
             }
         }
@@ -258,6 +278,10 @@ public class HomeActivity extends BaseActivity {
 
     private void launch(AppInfo info) {
         if (info == null) {
+            return;
+        }
+        if (VIDEO_SHORTCUT_PKG.equals(info.packageName)) {
+            openVideoPicker();
             return;
         }
         try {
@@ -270,6 +294,10 @@ public class HomeActivity extends BaseActivity {
     /** 长按应用：移动位置 / 隐藏或显示图标 / 查看应用信息 */
     private void showAppOptions(final AppInfo info) {
         if (info == null) {
+            return;
+        }
+        if (VIDEO_SHORTCUT_PKG.equals(info.packageName)) {
+            openVideoPicker();
             return;
         }
         final boolean hidden = Prefs.isAppHidden(this, info.packageName);
@@ -305,6 +333,9 @@ public class HomeActivity extends BaseActivity {
 
     /** 进入移动模式，焦点定位到被选中的图标 */
     private void startMove(String pkg) {
+        if (VIDEO_SHORTCUT_PKG.equals(pkg)) {
+            return;
+        }
         if (currentApps.size() < 2) {
             Toast.makeText(this, R.string.icon_move_too_few, Toast.LENGTH_SHORT).show();
             return;
@@ -380,9 +411,15 @@ public class HomeActivity extends BaseActivity {
         return true;
     }
 
-    /** 保存当前顺序并退出移动模式 */
+    /** 保存当前顺序并退出移动模式（排除「本地视频」虚拟项） */
     private void saveMove() {
-        Prefs.setAppOrder(this, AppRepository.serializeOrder(currentApps));
+        List<AppInfo> real = new ArrayList<AppInfo>();
+        for (AppInfo a : currentApps) {
+            if (!VIDEO_SHORTCUT_PKG.equals(a.packageName)) {
+                real.add(a);
+            }
+        }
+        Prefs.setAppOrder(this, AppRepository.serializeOrder(real));
         exitMove(true);
     }
 
@@ -551,7 +588,8 @@ public class HomeActivity extends BaseActivity {
                 getString(R.string.menu_screensaver),
                 getString(R.string.menu_settings),
                 getString(R.string.menu_default_home),
-                getString(R.string.menu_refresh)
+                getString(R.string.menu_refresh),
+                getString(R.string.menu_update)
         };
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle(R.string.menu_title);
@@ -583,6 +621,9 @@ public class HomeActivity extends BaseActivity {
                     case 7:
                         reloadApps(true);
                         break;
+                    case 8:
+                        checkUpdate();
+                        break;
                     default:
                         break;
                 }
@@ -595,5 +636,110 @@ public class HomeActivity extends BaseActivity {
             }
         });
         builder.show();
+    }
+
+    // ===================== 自动更新 =====================
+
+    private boolean updateChecking;
+
+    /** 手动检查更新（菜单入口） */
+    private void checkUpdate() {
+        if (updateChecking) {
+            return;
+        }
+        updateChecking = true;
+        Toast.makeText(this, R.string.update_checking, Toast.LENGTH_SHORT).show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final UpdateChecker.Result r = UpdateChecker.check(HomeActivity.this);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        updateChecking = false;
+                        handleUpdateResult(r, true);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /** 启动后静默自动检查：每天最多一次，有新版才弹窗 */
+    private void autoCheckUpdate() {
+        if (updateChecking) {
+            return;
+        }
+        long last = Prefs.lastUpdateCheck(this);
+        long now = System.currentTimeMillis();
+        if (now - last < 24L * 3600L * 1000L) {
+            return;
+        }
+        Prefs.setLastUpdateCheck(this, now);
+        updateChecking = true;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final UpdateChecker.Result r = UpdateChecker.check(HomeActivity.this);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        updateChecking = false;
+                        handleUpdateResult(r, false);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void handleUpdateResult(final UpdateChecker.Result r, boolean manual) {
+        if (isFinishing()) {
+            return;
+        }
+        if (r == null) {
+            if (manual) {
+                Toast.makeText(this, R.string.update_fail, Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        if (!r.newer) {
+            if (manual) {
+                Toast.makeText(this, getString(R.string.update_latest,
+                        UpdateChecker.currentVersion(this)), Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.update_found_title)
+                .setMessage(getString(R.string.update_found_msg, r.version, r.fileName))
+                .setPositiveButton(R.string.update_now, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        downloadAndInstall(r);
+                    }
+                })
+                .setNegativeButton(R.string.update_later, null)
+                .show();
+    }
+
+    private void downloadAndInstall(final UpdateChecker.Result r) {
+        Toast.makeText(this, R.string.update_downloading, Toast.LENGTH_LONG).show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final java.io.File apk = UpdateChecker.download(
+                        HomeActivity.this, r.downloadUrl, r.fileName);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (apk == null) {
+                            Toast.makeText(HomeActivity.this, R.string.update_download_fail,
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        UpdateChecker.install(HomeActivity.this, apk);
+                    }
+                });
+            }
+        }).start();
     }
 }

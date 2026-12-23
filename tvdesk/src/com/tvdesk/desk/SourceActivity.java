@@ -92,13 +92,16 @@ public class SourceActivity extends BaseActivity {
             tvEmpty.setVisibility(View.VISIBLE);
         } else {
             tvEmpty.setVisibility(View.GONE);
-            addRow(getString(R.string.source_open_panel), getString(R.string.source_open_panel_sub),
-                    getString(R.string.source_quick), new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            openSystemSourcePanel();
-                        }
-                    });
+            // 只有设备真正能呼出系统信源面板时才显示该入口（小米电视2 等无此能力则隐藏）
+            if (SourceManager.canOpenSystemPanel(this)) {
+                addRow(getString(R.string.source_open_panel), getString(R.string.source_open_panel_sub),
+                        getString(R.string.source_quick), new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                openSystemSourcePanel();
+                            }
+                        });
+            }
             for (int i = 0; i < entries.size(); i++) {
                 final SourceManager.Entry entry = entries.get(i);
                 String tag;

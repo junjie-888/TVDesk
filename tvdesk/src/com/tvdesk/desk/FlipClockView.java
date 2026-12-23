@@ -11,7 +11,7 @@ import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
 
 /**
  * 翻页时钟控件：4 位数字（HH:MM）或 6 位数字（HH:MM:SS），
@@ -124,8 +124,9 @@ public class FlipClockView extends View {
         }
         progress = 0f;
         animator = ValueAnimator.ofFloat(0f, 1f);
-        animator.setDuration(520);
-        animator.setInterpolator(new DecelerateInterpolator(1.6f));
+        // 翻页时长拉长到 850ms，配合匀速插值，从电视距离也能看清上下翻页过程
+        animator.setDuration(850);
+        animator.setInterpolator(new LinearInterpolator());
         animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator animation) {
@@ -251,32 +252,47 @@ public class FlipClockView extends View {
         canvas.restore();
 
         if (p < 0.5f) {
-            // 上半页向下翻折：高度从 1 收缩到 0
-            float scale = 1f - p * 2f;
+            // 上半页向下翻折：高度从 1 收缩到 0，翻折叶片逐渐变暗
+            float t = p * 2f;
+            float scale = 1f - t;
             if (scale < 0.002f) {
                 scale = 0.002f;
             }
+            // 露出的新数字上半页投影
+            shadePaint.setColor(Color.argb((int) (70 * (1f - t)), 0, 0, 0));
+            canvas.drawRect(x, y, x + w, mid, shadePaint);
             canvas.save();
             canvas.clipRect(x, y, x + w, mid);
             canvas.scale(1f, scale, cx, mid);
             drawCard(canvas, x, y, w, h, radius, shown[index]);
-            shadePaint.setColor(Color.argb((int) (140 * p * 2f), 0, 0, 0));
+            shadePaint.setColor(Color.argb((int) (185 * t), 0, 0, 0));
             rect.set(x, y, x + w, y + h);
             canvas.drawRoundRect(rect, radius, radius, shadePaint);
+            // 翻折叶片下缘高光，突出"正在翻动"的纸片边缘
+            edgePaint.setColor(Color.argb((int) (75 * t), 255, 255, 255));
+            edgePaint.setStrokeWidth(Math.max(2f, h * 0.012f));
+            canvas.drawLine(x + radius, mid, x + w - radius, mid, edgePaint);
             canvas.restore();
         } else {
-            // 下半页展开：高度从 0 增长到 1
-            float scale = (p - 0.5f) * 2f;
+            // 下半页展开：高度从 0 增长到 1，从暗到亮
+            float t = (p - 0.5f) * 2f;
+            float scale = t;
             if (scale < 0.002f) {
                 scale = 0.002f;
             }
+            // 尚未翻走的旧数字下半页投影
+            shadePaint.setColor(Color.argb((int) (70 * t), 0, 0, 0));
+            canvas.drawRect(x, mid, x + w, y + h, shadePaint);
             canvas.save();
             canvas.clipRect(x, mid, x + w, y + h);
             canvas.scale(1f, scale, cx, mid);
             drawCard(canvas, x, y, w, h, radius, target[index]);
-            shadePaint.setColor(Color.argb((int) (140 * (1f - (p - 0.5f) * 2f)), 0, 0, 0));
+            shadePaint.setColor(Color.argb((int) (185 * (1f - t)), 0, 0, 0));
             rect.set(x, y, x + w, y + h);
             canvas.drawRoundRect(rect, radius, radius, shadePaint);
+            edgePaint.setColor(Color.argb((int) (75 * (1f - t)), 255, 255, 255));
+            edgePaint.setStrokeWidth(Math.max(2f, h * 0.012f));
+            canvas.drawLine(x + radius, mid, x + w - radius, mid, edgePaint);
             canvas.restore();
         }
 
@@ -291,6 +307,7 @@ public class FlipClockView extends View {
         float inset = Math.max(1.5f, radius * 0.08f);
         canvas.drawRect(x + inset, mid - lineH / 2f, x + w - inset, mid + lineH / 2f, splitPaint);
         edgePaint.setColor(0x14FFFFFF);
+        edgePaint.setStrokeWidth(1f);
         canvas.drawLine(x + inset, mid - lineH * 1.8f, x + w - inset, mid - lineH * 1.8f, edgePaint);
     }
 

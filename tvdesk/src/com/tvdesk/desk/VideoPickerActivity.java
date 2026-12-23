@@ -139,29 +139,85 @@ public class VideoPickerActivity extends BaseActivity {
         return result;
     }
 
+    /**
+     * 收集所有可能的磁盘根目录：内部存储 + /storage、/mnt 下的挂载点，
+     * 并解析 /proc/mounts 里的 vfat/exfat/ntfs/fuse 外接盘（U 盘 / 移动硬盘 / 多 SD 卡）。
+     * 结果按规范路径去重，避免重复扫描同一块盘。
+     */
     private List<File> roots() {
         List<File> list = new ArrayList<File>();
+        Set<String> seen = new HashSet<String>();
+
+        // 常规挂载父目录
+        String[] parents = {"/storage", "/mnt", "/mnt/usb_storage", "/storage/emulated"};
+        for (String p : parents) {
+            File dir = new File(p);
+            File[] children = dir.listFiles();
+            if (children == null) {
+                continue;
+            }
+            for (File f : children) {
+                if (f.isDirectory() && f.canRead()) {
+                    addRoot(list, seen, f);
+                }
+            }
+        }
+        // /storage/emulated/0 这类内部存储
         try {
             File ext = Environment.getExternalStorageDirectory();
             if (ext != null && ext.exists()) {
-                list.add(ext);
+                addRoot(list, seen, ext);
             }
         } catch (Throwable ignored) {
         }
-        File storage = new File("/storage");
-        File[] children = storage.listFiles();
-        if (children != null) {
-            for (File f : children) {
-                String name = f.getName();
-                if (name.equals("emulated") || name.equals("self") || name.equals("sdcard0")) {
+        File emu0 = new File("/storage/emulated/0");
+        if (emu0.isDirectory() && emu0.canRead()) {
+            addRoot(list, seen, emu0);
+        }
+
+        // 解析 /proc/mounts，捞所有外接可移动文件系统
+        try {
+            java.io.BufferedReader br = new java.io.BufferedReader(
+                    new java.io.FileReader("/proc/mounts"));
+            String line;
+            while ((line = br.readLine()) != null) {
+                String[] parts = line.split(" ");
+                if (parts.length < 3) {
                     continue;
                 }
+                String mountPoint = parts[1];
+                String fs = parts[2].toLowerCase();
+                boolean removable = fs.equals("vfat") || fs.equals("exfat")
+                        || fs.equals("ntfs") || fs.equals("fuseblk")
+                        || fs.equals("fuse") || fs.equals("sdfat")
+                        || mountPoint.toLowerCase().contains("usb")
+                        || mountPoint.toLowerCase().contains("udisk")
+                        || mountPoint.toLowerCase().contains("extsd");
+                if (!removable) {
+                    continue;
+                }
+                File f = new File(mountPoint);
                 if (f.isDirectory() && f.canRead()) {
-                    list.add(f);
+                    addRoot(list, seen, f);
                 }
             }
+            br.close();
+        } catch (Throwable ignored) {
         }
         return list;
+    }
+
+    private static void addRoot(List<File> list, Set<String> seen, File f) {
+        try {
+            String key = f.getCanonicalPath();
+            if (seen.add(key)) {
+                list.add(f);
+            }
+        } catch (Throwable ignored) {
+            if (seen.add(f.getAbsolutePath())) {
+                list.add(f);
+            }
+        }
     }
 
     private void walk(File dir, int depth, List<Item> out, Set<String> seen) {
@@ -208,6 +264,16 @@ public class VideoPickerActivity extends BaseActivity {
             android.widget.Toast.makeText(this, R.string.video_play_fail,
                     android.widget.Toast.LENGTH_LONG).show();
         }
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+        if (keyCode == android.view.KeyEvent.KEYCODE_MENU) {
+            android.content.Intent intent = new android.content.Intent(this, NetShareActivity.class);
+            startActivity(intent);
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
     }
 
     private static class Item {

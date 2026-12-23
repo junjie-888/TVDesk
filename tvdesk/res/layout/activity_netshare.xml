@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_screen"
+    android:orientation="vertical"
+    android:paddingLeft="48dp"
+    android:paddingTop="28dp"
+    android:paddingRight="48dp"
+    android:paddingBottom="20dp">
+
+    <!-- 标题栏 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/net_title"
+            android:textColor="#FFE3EAF6"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#FF8B99AF"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="12dp"
+        android:background="#33FFFFFF" />
+
+    <!-- 提示 -->
+    <TextView
+        android:id="@+id/tvHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:text="@string/net_hint"
+        android:textColor="#FF6E7E99"
+        android:textSize="13sp" />
+
+    <!-- 模式选择 / 表单 / 列表 共用一个容器 -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <ListView
+            android:id="@+id/lvList"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:listSelector="@drawable/item_selector"
+            android:scrollbars="none" />
+
+        <!-- SMB 连接表单 -->
+        <LinearLayout
+            android:id="@+id/panelForm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:text="@string/net_smb_path_label"
+                android:textColor="#FF9FB0CC"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/etPath"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_input_line"
+                android:focusable="true"
+                android:hint="@string/net_smb_path_hint"
+                android:paddingBottom="6dp"
+                android:paddingTop="4dp"
+                android:singleLine="true"
+                android:textColor="#FFE3EAF6"
+                android:textColorHint="#FF5B6980"
+                android:textSize="16sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="4dp"
+                android:text="@string/net_user_label"
+                android:textColor="#FF9FB0CC"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/etUser"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_input_line"
+                android:focusable="true"
+                android:hint="@string/net_user_hint"
+                android:paddingBottom="6dp"
+                android:paddingTop="4dp"
+                android:singleLine="true"
+                android:textColor="#FFE3EAF6"
+                android:textColorHint="#FF5B6980"
+                android:textSize="16sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="4dp"
+                android:text="@string/net_pass_label"
+                android:textColor="#FF9FB0CC"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/etPass"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_input_line"
+                android:focusable="true"
+                android:hint="@string/net_pass_hint"
+                android:paddingBottom="6dp"
+                android:paddingTop="4dp"
+                android:singleLine="true"
+                android:textColor="#FFE3EAF6"
+                android:textColorHint="#FF5B6980"
+                android:textSize="16sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btnConnect"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginRight="16dp"
+                    android:background="@drawable/btn_selector"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingBottom="8dp"
+                    android:paddingLeft="24dp"
+                    android:paddingRight="24dp"
+                    android:paddingTop="8dp"
+                    android:text="@string/net_connect"
+                    android:textColor="#FFE3EAF6"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/btnScan"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/btn_selector"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingBottom="8dp"
+                    android:paddingLeft="24dp"
+                    android:paddingRight="24dp"
+                    android:paddingTop="8dp"
+                    android:text="@string/net_scan_input"
+                    android:textColor="#FFE3EAF6"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <!-- 扫码输入：二维码内嵌显示在「扫码输入」按钮下方，不弹窗 -->
+            <LinearLayout
+                android:id="@+id/qrPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/ivQr"
+                    android:layout_width="150dp"
+                    android:layout_height="150dp"
+                    android:background="#FFFFFFFF"
+                    android:contentDescription="@string/net_scan_title"
+                    android:padding="4dp"
+                    android:scaleType="fitCenter" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="18dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/net_scan_tip"
+                        android:textColor="#FFE3EAF6"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/tvQrUrl"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="#FF5A93FF"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/net_scan_sub"
+                        android:textColor="#FF8B99AF"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

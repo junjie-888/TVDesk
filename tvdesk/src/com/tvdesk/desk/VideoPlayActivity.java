@@ -38,7 +38,9 @@ public class VideoPlayActivity extends BaseActivity {
         videoView = (VideoView) findViewById(R.id.videoView);
 
         String path = getIntent() == null ? "" : getIntent().getStringExtra(EXTRA_PATH);
-        if (path == null || path.length() == 0 || !new java.io.File(path).exists()) {
+        boolean network = path != null && (path.startsWith("http://") || path.startsWith("https://"));
+        if (path == null || path.length() == 0
+                || (!network && !new java.io.File(path).exists())) {
             Toast.makeText(this, R.string.video_play_fail, Toast.LENGTH_LONG).show();
             finish();
             return;

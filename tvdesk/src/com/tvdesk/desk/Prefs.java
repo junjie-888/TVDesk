@@ -307,6 +307,18 @@ public final class Prefs {
                 );
     }
 
+    /** 上次自动检查更新的时间戳（毫秒） */
+    public static final String KEY_UPDATE_LAST_CHECK = "update_last_check";
+
+    /** 上次自动检查更新的时间（0 表示从未检查） */
+    public static long lastUpdateCheck(Context ctx) {
+        return sp(ctx).getLong(KEY_UPDATE_LAST_CHECK, 0L);
+    }
+
+    public static void setLastUpdateCheck(Context ctx, long time) {
+        sp(ctx).edit().putLong(KEY_UPDATE_LAST_CHECK, time).commit();
+    }
+
     /** 循环取值（用于时/分调整） */
     public static int wrap(int value, int mod) {
         int v = value % mod;
