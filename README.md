@@ -53,7 +53,6 @@
 | 截图 | 说明 |
 | --- | --- |
 | ![隐藏后首页](screenshots/07-tcl-after-hide.png) | 隐藏后首页，共 1 个应用（仅系统设置） |
-| ![管理页](screenshots/08-tcl-icon-manager.png) | 管理桌面图标页，显示 1/11，第三方应用均标记「已隐藏」 |
 
 ## 目录结构
 
