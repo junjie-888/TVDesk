@@ -27,10 +27,23 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `TVDesk-v2.7.apk` | 通用包，声明 HOME 入口，适用于允许第三方桌面的设备 |
-| `TVDesk-v2.7-tcl.apk` | TCL 专用包，不声明 HOME，配合「主页守护」使用 |
+| `TVDesk-v2.7.apk` | 通用包，声明 HOME 入口，适用于允许第三方桌面的设备（Android 4.4+） |
+| `TVDesk-v2.7-tcl.apk` | TCL 专用包，不声明 HOME，配合「主页守护」使用（Android 4.4+） |
+| `TVDesk-v2.7-4.3.apk` | Android 4.3（API 18）兼容通用包，供 MiTV2 等 4.3 老电视使用 |
+| `TVDesk-v2.7-4.3-tcl.apk` | Android 4.3 兼容 TCL 专用包，不声明 HOME |
 
-两个包均为自签名，包名 `com.tvdesk.desk`。
+四个包均为自签名，包名 `com.tvdesk.desk`。
+
+## 真机测试截图（小米电视2 / MiTV2-49 / Android 4.3）
+
+在小米电视2 上实测 v2.7-4.3 包：隐藏用户安装的 6 个第三方应用图标（电视直播 Pro、小草助手TV版、影视仓V3、云视听极光、fnOSTV、NewTV极光），桌面由 17 个应用降为 11 个系统应用，并验证「管理桌面图标」恢复/再隐藏可逆、配置备份 `config_backup.json` 正常写入。
+
+| 截图 | 说明 |
+| --- | --- |
+| ![隐藏前首页](screenshots/01-home-before-hide.png) | 安装后首页，共 17 个应用 |
+| ![管理页已隐藏](screenshots/02-icon-manager-hidden.png) | 管理桌面图标页，显示 11/17，第三方应用标记为「已隐藏」 |
+| ![隐藏后首页](screenshots/03-home-after-hide.png) | 隐藏后首页，共 11 个应用，仅剩系统应用 |
+| ![管理页正常](screenshots/04-icon-manager-ok.png) | 管理桌面图标页正常打开（显示 17/17） |
 
 ## 目录结构
 

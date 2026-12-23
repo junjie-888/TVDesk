@@ -28,7 +28,7 @@ public class AppVisibilityActivity extends BaseActivity {
         enterFullscreen();
 
         ((TextView) findViewById(R.id.tvIconCount))
-                .setText(getString(R.string.icon_manager_count, 0));
+                .setText(getString(R.string.icon_manager_count, 0, 0));
 
         listView = (ListView) findViewById(R.id.lvIcons);
 
