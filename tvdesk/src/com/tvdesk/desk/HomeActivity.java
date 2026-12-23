@@ -16,7 +16,9 @@ import android.widget.GridView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.List;
 
 /** 电视桌面主界面 */
@@ -34,6 +36,14 @@ public class HomeActivity extends BaseActivity {
     private TextView tvLunar;
     private TextView tvAppCount;
     private TextView tvIdle;
+    private TextView tvHint;
+
+    /** 当前展示的应用顺序（移动模式就地交换后保存） */
+    private List<AppInfo> currentApps = new ArrayList<AppInfo>();
+
+    /** 移动模式：长按图标进入，方向键换位，OK 保存，BACK 取消 */
+    private boolean moveMode;
+    private String movingPkg;
 
     /** 农历缓存（只在日期变化时重算） */
     private int lunarKey = -1;
@@ -73,6 +83,7 @@ public class HomeActivity extends BaseActivity {
         tvLunar = (TextView) findViewById(R.id.tvLunar);
         tvAppCount = (TextView) findViewById(R.id.tvAppCount);
         tvIdle = (TextView) findViewById(R.id.tvIdle);
+        tvHint = (TextView) findViewById(R.id.tvHint);
 
         adapter = new AppAdapter(this);
         grid = (GridView) findViewById(R.id.grid);
@@ -80,12 +91,19 @@ public class HomeActivity extends BaseActivity {
         grid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                if (moveMode) {
+                    saveMove();
+                    return;
+                }
                 launch(adapter.getItem(position));
             }
         });
         grid.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
             @Override
             public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
+                if (moveMode) {
+                    return true;
+                }
                 showAppOptions(adapter.getItem(position));
                 return true;
             }
@@ -224,7 +242,11 @@ public class HomeActivity extends BaseActivity {
     // ===================== 应用 =====================
 
     private void reloadApps(boolean force) {
+        if (moveMode) {
+            return;
+        }
         List<AppInfo> list = AppRepository.load(this);
+        currentApps = new ArrayList<AppInfo>(list);
         boolean changed = adapter.setItems(list);
         if (changed || force) {
             tvAppCount.setText(getString(R.string.app_count, list.size()));
@@ -245,20 +267,26 @@ public class HomeActivity extends BaseActivity {
         }
     }
 
-    /** 长按应用：可选择隐藏图标或查看应用信息 */
+    /** 长按应用：移动位置 / 隐藏或显示图标 / 查看应用信息 */
     private void showAppOptions(final AppInfo info) {
         if (info == null) {
             return;
         }
         final boolean hidden = Prefs.isAppHidden(this, info.packageName);
         String hideLabel = getString(hidden ? R.string.icon_toggle_show : R.string.icon_toggle_hide);
-        String[] opts = new String[]{hideLabel, getString(R.string.app_info)};
+        String[] opts = new String[]{
+                getString(R.string.icon_move),
+                hideLabel,
+                getString(R.string.app_info)
+        };
         new AlertDialog.Builder(this)
                 .setTitle(info.label)
                 .setItems(opts, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         if (which == 0) {
+                            startMove(info.packageName);
+                        } else if (which == 1) {
                             boolean next = !hidden;
                             Prefs.setAppHidden(HomeActivity.this, info.packageName, next);
                             Toast.makeText(HomeActivity.this,
@@ -271,6 +299,100 @@ public class HomeActivity extends BaseActivity {
                     }
                 })
                 .show();
+    }
+
+    // ===================== 图标移动 =====================
+
+    /** 进入移动模式，焦点定位到被选中的图标 */
+    private void startMove(String pkg) {
+        if (currentApps.size() < 2) {
+            Toast.makeText(this, R.string.icon_move_too_few, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        moveMode = true;
+        movingPkg = pkg;
+        tvHint.setText(R.string.icon_move_hint);
+        int pos = findMovingPos();
+        if (pos >= 0) {
+            grid.setSelection(pos);
+            grid.post(new Runnable() {
+                @Override
+                public void run() {
+                    int p = findMovingPos();
+                    if (p >= 0 && grid != null) {
+                        grid.setSelection(p);
+                        View v = grid.getChildAt(p - grid.getFirstVisiblePosition());
+                        if (v != null) {
+                            v.requestFocus();
+                        }
+                    }
+                }
+            });
+        }
+        Toast.makeText(this, R.string.icon_move_started, Toast.LENGTH_SHORT).show();
+    }
+
+    private int findMovingPos() {
+        for (int i = 0; i < currentApps.size(); i++) {
+            if (currentApps.get(i).packageName.equals(movingPkg)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** 移动模式下方向键换位 */
+    private boolean handleMoveKey(int keyCode) {
+        int from = findMovingPos();
+        if (from < 0) {
+            exitMove(false);
+            return true;
+        }
+        int cols = grid.getNumColumns() > 0 ? grid.getNumColumns() : 5;
+        int to = from;
+        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+            to = from - 1;
+        } else if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            to = from + 1;
+        } else if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+            to = from - cols;
+        } else if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            to = from + cols;
+        }
+        if (to < 0 || to >= currentApps.size() || to == from) {
+            return true;
+        }
+        Collections.swap(currentApps, from, to);
+        adapter.setItems(new ArrayList<AppInfo>(currentApps));
+        grid.setSelection(to);
+        final int target = to;
+        grid.post(new Runnable() {
+            @Override
+            public void run() {
+                if (grid != null) {
+                    View v = grid.getChildAt(target - grid.getFirstVisiblePosition());
+                    if (v != null) {
+                        v.requestFocus();
+                    }
+                }
+            }
+        });
+        return true;
+    }
+
+    /** 保存当前顺序并退出移动模式 */
+    private void saveMove() {
+        Prefs.setAppOrder(this, AppRepository.serializeOrder(currentApps));
+        exitMove(true);
+    }
+
+    private void exitMove(boolean saved) {
+        moveMode = false;
+        movingPkg = null;
+        tvHint.setText(R.string.footer_hint);
+        Toast.makeText(this, saved ? R.string.icon_move_saved : R.string.icon_move_canceled,
+                Toast.LENGTH_SHORT).show();
+        reloadApps(true);
     }
 
     private void openAppDetails(AppInfo info) {
@@ -362,6 +484,31 @@ public class HomeActivity extends BaseActivity {
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             scheduleIdle();
+        }
+        if (moveMode) {
+            int keyCode = event.getKeyCode();
+            boolean handled = keyCode == KeyEvent.KEYCODE_DPAD_LEFT
+                    || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                    || keyCode == KeyEvent.KEYCODE_DPAD_UP
+                    || keyCode == KeyEvent.KEYCODE_DPAD_DOWN
+                    || keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                    || keyCode == KeyEvent.KEYCODE_ENTER
+                    || keyCode == KeyEvent.KEYCODE_BACK
+                    || keyCode == KeyEvent.KEYCODE_MENU;
+            if (handled && event.getAction() == KeyEvent.ACTION_DOWN) {
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT
+                        || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                        || keyCode == KeyEvent.KEYCODE_DPAD_UP
+                        || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    handleMoveKey(keyCode);
+                } else if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                        || keyCode == KeyEvent.KEYCODE_ENTER) {
+                    saveMove();
+                } else {
+                    exitMove(false);
+                }
+            }
+            return handled;
         }
         return super.dispatchKeyEvent(event);
     }

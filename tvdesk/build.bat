@@ -12,7 +12,7 @@ set PYTHON=C:\Users\Administrator\.workbuddy-ai\binaries\python\versions\3.13.12
 set PATH=%JAVA_HOME%\bin;%PATH%
 
 set OUT=build
-set APKNAME=TVDesk-v2.5.apk
+set APKNAME=TVDesk-v2.6.apk
 
 if exist %OUT% rmdir /s /q %OUT%
 mkdir %OUT%\gen
@@ -24,7 +24,7 @@ call "%BT%\aapt2.exe" compile --dir res -o %OUT%\res.zip
 if errorlevel 1 goto :err
 
 echo [2/7] aapt2 link
-call "%BT%\aapt2.exe" link -o %OUT%\base.apk -I "%PLATFORM%" --manifest AndroidManifest.xml -R %OUT%\res.zip --java %OUT%\gen --min-sdk-version 24 --target-sdk-version 24 --version-code 16 --version-name 2.5 --auto-add-overlay
+call "%BT%\aapt2.exe" link -o %OUT%\base.apk -I "%PLATFORM%" --manifest AndroidManifest.xml -R %OUT%\res.zip --java %OUT%\gen --min-sdk-version 24 --target-sdk-version 24 --version-code 17 --version-name 2.6 --auto-add-overlay
 if errorlevel 1 goto :err
 
 echo [3/7] javac

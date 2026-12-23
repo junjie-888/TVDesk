@@ -4,8 +4,8 @@ setlocal enabledelayedexpansion
 
 set TV=192.168.11.147
 set ADB=%~dp0.tools\platform-tools\adb.exe
-set FULL=%~dp0TVDesk-v2.5.apk
-set TCLVER=%~dp0TVDesk-v2.5-tcl.apk
+set FULL=%~dp0TVDesk-v2.6.apk
+set TCLVER=%~dp0TVDesk-v2.6-tcl.apk
 set LOG=%TEMP%\tvdesk_install.log
 
 if not exist "%ADB%" (
@@ -24,7 +24,7 @@ echo.
 "%ADB%" -s %TV%:5555 shell setprop persist.tcl.debug.installapk 1 >nul 2>&1
 
 echo.
-echo   [1/4] 安装 v2.5
+echo   [1/4] 安装 v2.6
 "%ADB%" -s %TV%:5555 install -r "%FULL%" > "%LOG%" 2>&1
 findstr /C:"Success" "%LOG%" >nul
 if not errorlevel 1 (

@@ -5,7 +5,7 @@
     <string name="powered_by">POWER BY JUNJIE</string>
     <string name="settings">设置</string>
     <string name="all_apps">全部应用</string>
-    <string name="footer_hint">OK 打开应用　·　MENU 菜单　·　BACK 返回</string>
+    <string name="footer_hint">OK 打开应用　·　长按移动/隐藏　·　MENU 菜单</string>
     <string name="screensaver_hint">按任意键返回桌面</string>
     <string name="loading">正在加载应用…</string>
     <string name="no_apps">没有找到可启动的应用</string>
@@ -123,9 +123,15 @@
     <string name="icon_toggle_show">显示此图标</string>
     <string name="icon_hidden_toast">已隐藏「%1$s」，可在菜单的「管理桌面图标」里恢复</string>
     <string name="icon_showed_toast">已显示「%1$s」</string>
+    <string name="icon_move">移动此图标</string>
+    <string name="icon_move_hint">移动模式：方向键换位　·　OK 保存　·　BACK 取消</string>
+    <string name="icon_move_started">已进入移动模式，用方向键调整位置</string>
+    <string name="icon_move_too_few">应用太少，无需移动</string>
+    <string name="icon_move_saved">图标顺序已保存</string>
+    <string name="icon_move_canceled">已取消移动</string>
     <string name="on">已开启</string>
     <string name="off">已关闭</string>
-    <string name="about_text">电视桌面 v2.5\n\n· 简洁的电视应用桌面\n· 翻页时钟屏保，空闲自动启动\n· 定时播放音乐，可设多组\n· 内置《渔舟唱晚》，无需外部文件\n· 本地视频播放器，扫盘选片即播\n· 主页守护一键切换\n· 支持 Android 7.0+（API 24）\n\n技术支持：POWER BY JUNJIE\n\n若按遥控器「桌面」键回到的不是本应用，请在本页选择「设为默认桌面」，或在系统设置里把本应用设为默认主屏幕。</string>
+    <string name="about_text">电视桌面 v2.6\n\n· 简洁的电视应用桌面\n· 翻页时钟屏保，空闲自动启动\n· 定时播放音乐，可设多组\n· 内置《渔舟唱晚》，无需外部文件\n· 本地视频播放器，扫盘选片即播\n· 长按图标可移动位置或隐藏\n· 主页守护一键切换（适配宾馆模式）\n· 支持 Android 7.0+（API 24）\n\n技术支持：POWER BY JUNJIE\n\n若按遥控器「桌面」键回到的不是本应用，请在本页选择「设为默认桌面」，或在系统设置里把本应用设为默认主屏幕。</string>
     <string name="menu_title">菜单</string>
     <string name="menu_screensaver">进入时钟屏保</string>
     <string name="menu_settings">设置</string>

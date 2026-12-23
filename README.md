@@ -2,7 +2,7 @@
 本程序AI编写， 为离线电视提供简易电视桌面、时间显示、 时间翻页时钟屏保 、可以设置闹钟、快捷播放视频
 一个极简的 Android TV 桌面（Launcher），面向电视遥控器操作设计。
 
-当前版本：**v2.5**（Android 7.0 / API 24 及以上）
+当前版本：**v2.6**（Android 7.0 / API 24 及以上）
 
 ## 功能
 
@@ -13,8 +13,8 @@
 - 定时播放音乐，最多 5 组，内置《渔舟唱晚》MP3
 - 独立定时播放设置页
 - 本地视频播放器：扫描存储 / U 盘视频，选片全屏播放，播完自动退出
-- 桌面图标显示 / 隐藏管理
-- 主页守护：按遥控器「桌面」键拉回 TVDesk（TCL 等固件适用）
+- 桌面图标显示 / 隐藏 / 移动排序管理（长按图标可移动位置或隐藏）
+- 主页守护：按遥控器「桌面」键拉回 TVDesk（TCL 等固件适用，已适配宾馆模式）
 - 配置本地 JSON 备份，断电 / 清数据后自动恢复
 <img width="1920" height="1080" alt="shot-tcl-ss-home" src="https://github.com/user-attachments/assets/0a1250ea-6ce2-4062-a0cb-bb2cfe4c67af" />
 <img width="1920" height="1080" alt="shot-tcl-screensaver-v22" src="https://github.com/user-attachments/assets/dd81d4c7-8488-4697-a266-ec84a6d1cde2" />
@@ -25,8 +25,8 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `TVDesk-v2.5.apk` | 通用包，声明 HOME 入口，适用于允许第三方桌面的设备 |
-| `TVDesk-v2.5-tcl.apk` | TCL 专用包，不声明 HOME，配合「主页守护」使用 |
+| `TVDesk-v2.6.apk` | 通用包，声明 HOME 入口，适用于允许第三方桌面的设备 |
+| `TVDesk-v2.6-tcl.apk` | TCL 专用包，不声明 HOME，配合「主页守护」使用 |
 
 两个包均为自签名，包名 `com.tvdesk.desk`。
 

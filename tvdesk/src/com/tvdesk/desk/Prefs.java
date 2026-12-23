@@ -24,6 +24,8 @@ public final class Prefs {
     public static final String KEY_GUARD_HOME_ONLY = "guard_home_only";
     /** 桌面上被隐藏的应用包名集合 */
     public static final String KEY_HIDDEN_APPS = "hidden_apps";
+    /** 桌面图标自定义顺序（逗号分隔的包名，配置备份自动覆盖） */
+    public static final String KEY_APP_ORDER = "app_order";
 
     public static final String KEY_MUSIC_ENABLED = "music_enabled";
     /** 第 0 组沿用老键名，老用户升级后配置自动延续 */
@@ -174,6 +176,16 @@ public final class Prefs {
         } catch (Throwable ignored) {
         }
         return result;
+    }
+
+    /** 自定义图标顺序：逗号分隔的包名列表，空表示按拼音默认排序 */
+    public static String appOrder(Context ctx) {
+        String v = sp(ctx).getString(KEY_APP_ORDER, "");
+        return v == null ? "" : v;
+    }
+
+    public static void setAppOrder(Context ctx, String order) {
+        persist(ctx, sp(ctx).edit().putString(KEY_APP_ORDER, order == null ? "" : order));
     }
 
     /** 上次用过的信号源入口 id（pkg/cls） */

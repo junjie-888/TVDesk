@@ -82,7 +82,59 @@ public final class AppRepository {
             });
         } catch (Throwable ignored) {
         }
+        applyCustomOrder(ctx, list);
         return list;
+    }
+
+    /** 按用户自定义顺序重排：已排序的包按保存顺序，新出现的包按拼音追加在后 */
+    private static void applyCustomOrder(Context ctx, List<AppInfo> list) {
+        String order = Prefs.appOrder(ctx);
+        if (order == null || order.length() == 0 || list.size() < 2) {
+            return;
+        }
+        String[] pkgs = order.split(",");
+        java.util.Map<String, Integer> index = new java.util.HashMap<String, Integer>();
+        for (int i = 0; i < pkgs.length; i++) {
+            String p = pkgs[i].trim();
+            if (p.length() > 0 && !index.containsKey(p)) {
+                index.put(p, i);
+            }
+        }
+        if (index.isEmpty()) {
+            return;
+        }
+        final java.util.Map<String, Integer> orderIndex = index;
+        Collections.sort(list, new Comparator<AppInfo>() {
+            @Override
+            public int compare(AppInfo a, AppInfo b) {
+                Integer ia = orderIndex.get(a.packageName);
+                Integer ib = orderIndex.get(b.packageName);
+                if (ia == null && ib == null) {
+                    return 0;
+                }
+                if (ia == null) {
+                    return 1;
+                }
+                if (ib == null) {
+                    return -1;
+                }
+                return ia < ib ? -1 : (ia == ib ? 0 : 1);
+            }
+        });
+    }
+
+    /** 把当前列表的包名顺序序列化，供长按「移动」后保存 */
+    public static String serializeOrder(List<AppInfo> list) {
+        StringBuilder sb = new StringBuilder();
+        if (list != null) {
+            for (AppInfo info : list) {
+                if (sb.length() > 0) {
+                    sb.append(',');
+                }
+                sb.append(info.packageName);
+            }
+        }
+        return sb.toString();
     }
 
     public static Intent launchIntent(AppInfo info) {
