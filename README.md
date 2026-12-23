@@ -34,7 +34,7 @@
 
 四个包均为自签名，包名 `com.tvdesk.desk`。
 
-## 真机测试截图（小米电视2 / MiTV2-49 / Android 4.3）
+## 真机测试截图（小米电视2 / TCL 电视）
 
 在小米电视2 上实测 v2.7-4.3 包：隐藏用户安装的 6 个第三方应用图标（电视直播 Pro、小草助手TV版、影视仓V3、云视听极光、fnOSTV、NewTV极光），桌面由 17 个应用降为 11 个系统应用，并验证「管理桌面图标」恢复/再隐藏可逆、配置备份 `config_backup.json` 正常写入。
 
@@ -44,6 +44,22 @@
 | ![管理页已隐藏](screenshots/02-icon-manager-hidden.png) | 管理桌面图标页，显示 11/17，第三方应用标记为「已隐藏」 |
 | ![隐藏后首页](screenshots/03-home-after-hide.png) | 隐藏后首页，共 11 个应用，仅剩系统应用 |
 | ![管理页正常](screenshots/04-icon-manager-ok.png) | 管理桌面图标页正常打开（显示 17/17） |
+
+### 屏保（小米电视2）
+
+| 截图 | 说明 |
+| --- | --- |
+| ![翻页时钟屏保](screenshots/05-mi-screensaver.png) | 翻页时钟屏保，含日期、农历与技术支持信息 |
+
+### TCL 电视（Amlogic p34a5 / Android 5.1.1，v2.7 TCL 专用包）
+
+升级到 v2.7 TCL 专用包后隐藏 10 个用户安装的第三方应用，桌面由 11 个应用降为 1 个系统「设置」应用。
+
+| 截图 | 说明 |
+| --- | --- |
+| ![隐藏前首页](screenshots/06-tcl-before-hide.png) | 隐藏前首页，共 11 个应用 |
+| ![隐藏后首页](screenshots/07-tcl-after-hide.png) | 隐藏后首页，共 1 个应用（仅系统设置） |
+| ![管理页](screenshots/08-tcl-icon-manager.png) | 管理桌面图标页，显示 1/11，第三方应用均标记「已隐藏」 |
 
 ## 目录结构
 
@@ -121,7 +137,7 @@ Windows 上直接双击 `安装TVDesk.bat`，或按 `使用说明.md` 中的手�
 
 > v1.2 在 v1.1 基础上只新增了「信号源」，其余功能代码未改动。
 
-**v1.4 已在 TCL 55V2（192.168.11.147，Android 5.1.1）实测通过：**
+**v1.4 已在 TCL 55V2（<电视IP>，Android 5.1.1）实测通过：**
 
 | 项目 | 结果 |
 | --- | --- |
@@ -156,7 +172,7 @@ v1.5 的处理：
 | 定时播放音乐（选文件 / 定时 / 时长 / 试听） | ✅ 实测全流程通过（见六附三） |
 | 桌面日期显示改为带年份 | ✅ 代码已改（`2026年10月24日`） |
 
-> 本版本改动集中在设置页与两个新页面，旧功能代码未动；电视当前不在线（`192.168.11.147` ping 不通），
+> 本版本改动集中在设置页与两个新页面，旧功能代码未动；电视当前不在线（`<电视IP>` ping 不通），
 > 装机后按第十节末尾的验证清单逐项确认即可。
 
 **v1.7 新增：主屏幕切换支持**
@@ -284,7 +300,7 @@ v2.2 起 `安装TVDesk.bat` 会先试通用包、失败自动改装 `TVDesk-v2.5
 手动安装（TCL 55V2）：
 
 ```bash
-adb connect 192.168.11.147:5555
+adb connect <电视IP>:5555
 adb shell setprop persist.tcl.debug.installapk 1
 adb install -r TVDesk-v2.5-tcl.apk      # TCL 必须用这个包
 adb shell settings put secure enabled_accessibility_services \
@@ -534,7 +550,7 @@ Android 4.3 **没有** `TvInputManager`（那是 5.0 才有的），系统不告
 | 内置曲目             | `res/raw/yuzhou.mp3`（MP3 / 128kbps / 44.1kHz / 立体声 / 70.5 秒 / 1152799 字节），aapt2 按 STORED 打包，播放时 `openRawResourceFd()` 直接喂 MediaPlayer；配置只存标记 `builtin:yuzhou` |
 | 桌面键守护（v2.2）       | `HomeGuardService`（`AccessibilityService`）监听 `TYPE_WINDOW_STATE_CHANGED`，命中系统桌面就用 `PendingIntent.send()` 拉回；实测 1 秒内生效 |
 | 农历               | `Lunar.java` 纯 Java 实现，1900-2100 数据表 + 儒略日换算，无第三方依赖；按天缓存 |
-| 签名               | 自签名 v1(JAR)+v2，密钥 `tvdesk/keystore.jks`，口令 `tvdesk123`        |
+| 签名               | 自签名 v1(JAR)+v2，密钥 `tvdesk/keystore.jks`，口令（自设，不公开）        |
 
 ## 九、重新编译
 
@@ -567,7 +583,7 @@ build.bat
 v2.5 抬高了 SDK 基线并新增四项功能，改动面较大，请逐项确认。
 
 ```bash
-adb connect 192.168.11.147:5555
+adb connect <电视IP>:5555
 adb shell setprop persist.tcl.debug.installapk 1
 adb install -r TVDesk-v2.5-tcl.apk
 adb shell dumpsys package com.tvdesk.desk | grep -E "versionName|targetSdk"
@@ -590,7 +606,7 @@ adb shell dumpsys package com.tvdesk.desk | grep -E "versionName|targetSdk"
 ### v2.2 装机验证清单（TCL 55V2 已全部通过）
 
 ```bash
-adb connect 192.168.11.147:5555
+adb connect <电视IP>:5555
 adb shell setprop persist.tcl.debug.installapk 1
 adb install -r TVDesk-v2.5-tcl.apk          # TCL 只认这个；通用包会被固件拒绝
 adb shell settings put secure enabled_accessibility_services \
@@ -617,7 +633,7 @@ adb shell am start -n com.tvdesk.desk/.HomeActivity
 ### v2.1 装机验证清单（小米电视未实测；TCL 上已验证内置曲目可播）
 
 ```bash
-adb connect 192.168.11.180:5555
+adb connect <电视IP>:5555
 adb install -r TVDesk-v2.1.apk
 adb shell am start -n com.tvdesk.desk/.HomeActivity
 ```
@@ -639,7 +655,7 @@ adb shell am start -n com.tvdesk.desk/.HomeActivity
 ### v2.0 装机验证清单（小米电视2 已全部通过）
 
 ```bash
-adb connect 192.168.11.180:5555
+adb connect <电视IP>:5555
 adb install -r TVDesk-v2.1.apk
 adb shell am start -n com.tvdesk.desk/.HomeActivity
 ```
@@ -662,7 +678,7 @@ adb shell am start -n com.tvdesk.desk/.HomeActivity
 ### v1.8 装机验证清单（电视上线后逐项确认）
 
 ```bash
-adb connect 192.168.11.147:5555
+adb connect <电视IP>:5555
 adb shell setprop persist.tcl.debug.installapk 1
 adb install -r TVDesk-v2.1.apk          # 被拒则改用 TVDesk-v2.1-nohome.apk
 adb shell am start -n com.tvdesk.desk/.HomeActivity
@@ -681,7 +697,7 @@ adb shell am start -n com.tvdesk.desk/.HomeActivity
 
 ```bash
 # 1) 安装（脚本会自动在 v1.7 失败时回退 v1.6）
-adb connect 192.168.11.147:5555
+adb connect <电视IP>:5555
 adb shell setprop persist.tcl.debug.installapk 1
 adb install -r TVDesk-v1.7.apk
 
@@ -706,7 +722,7 @@ adb shell am start -n com.tvdesk.desk/.HomeActivity
 
 ```bash
 # 1) 安装
-adb connect 192.168.11.147:5555
+adb connect <电视IP>:5555
 adb shell setprop persist.tcl.debug.installapk 1
 adb install -r TVDesk-v1.6.apk
 
@@ -738,8 +754,8 @@ adb shell am start -n com.tvdesk.desk/.HomeActivity
 
 | 设备                        | 系统                     | 安装 | 信号源    | 默认桌面      |
 | ------------------------- | ---------------------- | -- | ------ | --------- |
-| 小米电视2 49寸（192.168.11.180） | Android 4.3 (API 18)   | ✅  | 未实测    | ❌ MIUI 写死 |
-| TCL 55V2（192.168.11.147）  | Android 5.1.1 (API 22) | ✅  | ✅ 实测可用 | ❌ 固件禁止，用「桌面键守护」绕过（见十四） |
+| 小米电视2 49寸（<电视IP>） | Android 4.3 (API 18)   | ✅  | 未实测    | ❌ MIUI 写死 |
+| TCL 55V2（<电视IP>）  | Android 5.1.1 (API 22) | ✅  | ✅ 实测可用 | ❌ 固件禁止，用「桌面键守护」绕过（见十四） |
 
 > **两台设备的包名不同**：小米机上用 `com.tvdesk.launcher`，TCL 机上用 `com.tvdesk.desk`
 > （TCL 固件拒绝安装带 `CATEGORY_HOME` 的应用，详见下节）。

@@ -2,7 +2,7 @@
 chcp 65001 >nul
 setlocal enabledelayedexpansion
 
-set TV=192.168.11.147
+set TV=<电视IP>
 set ADB=%~dp0.tools\platform-tools\adb.exe
 set FULL=%~dp0TVDesk-v2.7.apk
 set TCLVER=%~dp0TVDesk-v2.7-tcl.apk

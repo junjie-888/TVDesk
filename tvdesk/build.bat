@@ -48,11 +48,15 @@ call "%BT%\zipalign.exe" -f -p 4 %OUT%\unsigned.apk %OUT%\aligned.apk
 if errorlevel 1 goto :err
 
 echo [7/7] sign
+if "%TVDESK_KEYPASS%"=="" (
+  echo 请先设置环境变量 TVDESK_KEYPASS 后重新运行
+  goto :err
+)
 if not exist keystore.jks (
-  "%JAVA_HOME%\bin\keytool.exe" -genkeypair -keystore keystore.jks -alias tvdesk -keyalg RSA -keysize 2048 -validity 10950 -storepass tvdesk123 -keypass tvdesk123 -dname "CN=TV Desk,OU=Dev,O=TVDesk,L=Beijing,S=Beijing,C=CN"
+  "%JAVA_HOME%\bin\keytool.exe" -genkeypair -keystore keystore.jks -alias tvdesk -keyalg RSA -keysize 2048 -validity 10950 -storepass "%TVDESK_KEYPASS%" -keypass "%TVDESK_KEYPASS%" -dname "CN=TV Desk,OU=Dev,O=TVDesk,L=Beijing,S=Beijing,C=CN"
   if errorlevel 1 goto :err
 )
-"%JAVA%" -jar "%BT%\lib\apksigner.jar" sign --ks keystore.jks --ks-key-alias tvdesk --ks-pass pass:tvdesk123 --key-pass pass:tvdesk123 --min-sdk-version 19 --v1-signing-enabled true --out "..\%APKNAME%" %OUT%\aligned.apk
+"%JAVA%" -jar "%BT%\lib\apksigner.jar" sign --ks keystore.jks --ks-key-alias tvdesk --ks-pass pass:"%TVDESK_KEYPASS%" --key-pass pass:"%TVDESK_KEYPASS%" --min-sdk-version 19 --v1-signing-enabled true --out "..\%APKNAME%" %OUT%\aligned.apk
 if errorlevel 1 goto :err
 
 echo.
