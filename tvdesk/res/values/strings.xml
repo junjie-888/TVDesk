@@ -170,13 +170,25 @@
     <!-- 局域网共享视频 -->
     <string name="net_title">网络共享视频</string>
     <string name="net_hint">方向键选择 · OK 进入 · BACK 返回</string>
+    <string name="net_scan_lan">扫描局域网文件共享服务（SMB / DLNA）</string>
     <string name="net_scan_dlna">自动扫描（DLNA / UPnP）</string>
     <string name="net_manual_smb">手动连接（SMB / 局域网共享）</string>
     <string name="net_saved_smb">使用已保存的连接</string>
     <string name="net_scanning">正在扫描局域网…</string>
     <string name="net_connecting">正在连接…</string>
     <string name="net_found">共 %1$d 项</string>
-    <string name="net_dlna_empty">没有发现 DLNA 共享，可改用「手动连接 SMB」</string>
+    <string name="net_lan_scan_hint">正在搜索同网段的 SMB 文件共享主机与 DLNA 媒体服务器…</string>
+    <string name="net_lan_list_hint">共享目录可直接进入；主机点击填账号 · BACK 返回</string>
+    <string name="net_lan_empty">没有发现文件共享服务\n\n请确认手机/电脑/NAS 与电视连同一 WiFi、已开启「文件和打印机共享」(SMB2/3)，路由器未开启 AP 隔离，或改用「手动连接 SMB」</string>
+    <string name="net_host_need_auth">服务器地址已自动填好，只需填写用户名/密码（手机扫码也无需再填地址）</string>
+    <string name="net_form_hint_scan">地址已由扫描结果确定，扫码或屏幕键盘只需填写用户名/密码</string>
+    <string name="net_pick_share">选择共享目录</string>
+    <string name="net_history">历史连接</string>
+    <string name="net_history_hint">OK 直接重连　·　长按删除该记录　·　BACK 返回</string>
+    <string name="net_history_del_title">删除此历史连接？</string>
+    <string name="net_history_del_ok">删除</string>
+    <string name="net_history_deleted">已删除历史连接</string>
+    <string name="net_dlna_empty">没有发现 DLNA 共享，可改用「扫描局域网文件共享服务」或「手动连接 SMB」</string>
     <string name="net_list_hint">方向键选择 · OK 打开 · BACK 返回上级</string>
     <string name="net_form_hint">用手机扫描下方二维码填写并自动回填；也可按 MENU 用屏幕字符键盘输入</string>
     <string name="net_smb_path_label">共享地址</string>

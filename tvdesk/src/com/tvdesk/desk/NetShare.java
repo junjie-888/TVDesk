@@ -1,10 +1,15 @@
 package com.tvdesk.desk;
 
 import android.content.Context;
+import android.net.DhcpInfo;
+import android.net.wifi.WifiManager;
 
-import jcifs.smb.NtlmPasswordAuthentication;
-import jcifs.smb.SmbFile;
-import jcifs.smb.SmbFileInputStream;
+import tvdesk.jcifs.CIFSContext;
+import tvdesk.jcifs.config.PropertyConfiguration;
+import tvdesk.jcifs.context.BaseContext;
+import tvdesk.jcifs.smb.NtlmPasswordAuthentication;
+import tvdesk.jcifs.smb.SmbFile;
+import tvdesk.jcifs.smb.SmbFileInputStream;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
@@ -17,17 +22,25 @@ import java.io.OutputStream;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URL;
 import java.net.URLDecoder;
 import java.util.ArrayList;
+import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -51,6 +64,8 @@ public final class NetShare {
         public String title;
         public String url;       // smb://... 或 http://...
         public String auth;      // SMB 认证信息（domain;user;pass 的加密串或明文，仅内存用）
+        public String[] shareNames; // 同一服务器枚举到的多个共享名（用于选择）
+        public String[] shareUrls;  // 与 shareNames 对应的共享 URL
         public boolean isDir;
         public long size;
         public boolean isNetwork;
@@ -85,23 +100,56 @@ public final class NetShare {
             return "";
         }
         String s = input.trim().replace('\\', '/');
-        if (!s.startsWith("smb://")) {
-            s = "smb://" + s;
+        if (s.startsWith("smb://")) {
+            s = s.substring(6);
+        } else if (s.startsWith("smb:/")) {
+            s = s.substring(5);
         }
-        while (s.contains("//") && s.indexOf("//") != 5) {
+        // 只压缩路径部分的重复斜杠，保留 smb:// 协议头的双斜杠
+        while (s.contains("//")) {
             s = s.replace("//", "/");
         }
+        s = "smb://" + s;
         if (!s.endsWith("/")) {
             s += "/";
         }
         return s;
     }
 
-    private static NtlmPasswordAuthentication auth(String user, String pass) {
+    /** jcifs-ng 基础上下文：开启 SMB2/3，保留 SMB1 兼容，缩短超时（静态缓存复用连接池） */
+    private static CIFSContext baseContext() {
+        return BaseHolder.CTX;
+    }
+
+    private static final class BaseHolder {
+        static final CIFSContext CTX = create();
+        static CIFSContext create() {
+            Properties p = new Properties();
+            p.setProperty("jcifs.smb.client.enableSMB2", "true");
+            p.setProperty("jcifs.smb.client.disableSMB1", "false");
+            p.setProperty("jcifs.smb.client.connTimeout", "6000");
+            p.setProperty("jcifs.smb.client.responseTimeout", "8000");
+            p.setProperty("jcifs.smb.client.soTimeout", "12000");
+            p.setProperty("jcifs.smb.client.useExtendedSecurity", "true");
+            try {
+                return new BaseContext(new PropertyConfiguration(p));
+            } catch (Throwable t) {
+                try {
+                    return new BaseContext(new PropertyConfiguration(new Properties()));
+                } catch (Throwable ignored) {
+                    return null;
+                }
+            }
+        }
+    }
+
+    /** 根据用户名/密码构造带凭据的 CIFSContext（匿名返回 withAnonymousCredentials） */
+    private static CIFSContext auth(String user, String pass) {
+        CIFSContext base = baseContext();
         String u = user == null ? "" : user.trim();
         String p = pass == null ? "" : pass;
         if (u.length() == 0) {
-            return null; // 匿名
+            return base.withAnonymousCredentials();
         }
         String domain = "";
         int slash = u.indexOf('\\');
@@ -109,16 +157,16 @@ public final class NetShare {
             domain = u.substring(0, slash);
             u = u.substring(slash + 1);
         }
-        return new NtlmPasswordAuthentication(domain, u, p);
+        NtlmPasswordAuthentication ntlm =
+                new NtlmPasswordAuthentication(base, domain, u, p);
+        return base.withCredentials(ntlm);
     }
 
-    /** 列出 SMB 目录（含子目录与视频文件） */
+    /** 列出 SMB 目录（含子目录与视频文件），支持 SMB2/3 */
     public static List<Item> listSmb(String path, String user, String pass) throws Exception {
         String url = normalizeSmbPath(path);
-        NtlmPasswordAuthentication auth = auth(user, pass);
-        SmbFile dir = auth == null ? new SmbFile(url) : new SmbFile(url, auth);
-        dir.setConnectTimeout(6000);
-        dir.setReadTimeout(6000);
+        CIFSContext ctx = auth(user, pass);
+        SmbFile dir = new SmbFile(url, ctx);
         SmbFile[] files = dir.listFiles();
         List<Item> out = new ArrayList<Item>();
         if (files == null) {
@@ -148,12 +196,233 @@ public final class NetShare {
         return out;
     }
 
+    // ===================== 局域网文件共享服务扫描 =====================
+
+    /** 获取本机局域网 IPv4（优先 WiFi，其次枚举网卡） */
+    public static String localIp(Context ctx) {
+        try {
+            WifiManager wm = (WifiManager) ctx.getSystemService(Context.WIFI_SERVICE);
+            if (wm != null) {
+                DhcpInfo di = wm.getDhcpInfo();
+                if (di != null && di.ipAddress != 0) {
+                    int ip = di.ipAddress;
+                    return String.format(Locale.US, "%d.%d.%d.%d",
+                            ip & 0xFF, (ip >> 8) & 0xFF, (ip >> 16) & 0xFF, (ip >> 24) & 0xFF);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            Enumeration<NetworkInterface> nis = NetworkInterface.getNetworkInterfaces();
+            while (nis != null && nis.hasMoreElements()) {
+                NetworkInterface ni = nis.nextElement();
+                Enumeration<InetAddress> addrs = ni.getInetAddresses();
+                while (addrs != null && addrs.hasMoreElements()) {
+                    InetAddress a = addrs.nextElement();
+                    if (!a.isLoopbackAddress() && a.getHostAddress().indexOf(':') < 0) {
+                        return a.getHostAddress();
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return "";
+    }
+
+    /** 由本机 IP 推 /24 网段前缀，如 "192.168.11." */
+    private static String subnetPrefix(String ip) {
+        if (ip == null) {
+            return "";
+        }
+        int last = ip.lastIndexOf('.');
+        return last > 0 ? ip.substring(0, last + 1) : "";
+    }
+
+    /** 探测某个 IP 是否开放 SMB 端口（445 优先，其次 139） */
+    private static boolean hasSmbPort(String ip, int timeoutMs) {
+        int[] ports = {445, 139};
+        for (int port : ports) {
+            Socket s = new Socket();
+            try {
+                s.connect(new InetSocketAddress(ip, port), timeoutMs);
+                return true;
+            } catch (Throwable ignored) {
+            } finally {
+                try {
+                    s.close();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 扫描同一 /24 网段内开放 SMB 文件共享服务的主机，并列出每台主机的共享目录。
+     * 返回项分两类：
+     *  - isDir=true 的共享目录（smb://ip/share/），点击可直接进入浏览视频
+     *  - url 以 "host:" 开头的主机（端口开放但列共享失败，多半需要用户名/密码或服务端禁用了 SMB1），
+     *    点击后引导用户输入凭据
+     */
+    public static List<Item> scanLanShares(Context ctx, String user, String pass, int timeoutMs) {
+        List<Item> out = new ArrayList<Item>();
+        String prefix = subnetPrefix(localIp(ctx));
+        if (prefix.length() == 0) {
+            return out;
+        }
+
+        // 1) 并发探测 1..254 的 SMB 端口
+        ExecutorService pool = Executors.newFixedThreadPool(32);
+        List<Future<String>> futures = new ArrayList<Future<String>>();
+        final int to = timeoutMs;
+        for (int i = 1; i <= 254; i++) {
+            final String ip = prefix + i;
+            futures.add(pool.submit(new Callable<String>() {
+                @Override
+                public String call() {
+                    return hasSmbPort(ip, to) ? ip : null;
+                }
+            }));
+        }
+        List<String> hosts = new ArrayList<String>();
+        for (Future<String> f : futures) {
+            try {
+                String ip = f.get();
+                if (ip != null) {
+                    hosts.add(ip);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        pool.shutdownNow();
+
+        // 2) 逐台尝试枚举共享目录：先用户凭据，失败再匿名；每台服务器只保留一条
+        Set<String> seenIps = new HashSet<String>();
+        for (String ip : hosts) {
+            if (!seenIps.add(ip)) {
+                continue;
+            }
+            String root = "smb://" + ip + "/";
+            List<Item> shares = null;
+            try {
+                shares = listSmb(root, user, pass);
+            } catch (Throwable ignored) {
+            }
+            if (shares == null || shares.isEmpty()) {
+                try {
+                    shares = listSmb(root, "", "");
+                } catch (Throwable ignored) {
+                }
+            }
+            // 过滤系统/打印/管理共享，合并为「该服务器下的共享名」展示
+            List<String> names = new ArrayList<String>();
+            List<String> urls = new ArrayList<String>();
+            if (shares != null) {
+                for (Item s : shares) {
+                    if (!s.isDir) {
+                        continue;
+                    }
+                    String nm = s.title == null ? "" : s.title.replace("/", "");
+                    if (nm.endsWith("$") || nm.equalsIgnoreCase("print")
+                            || nm.equalsIgnoreCase("shared prints")) {
+                        continue;
+                    }
+                    names.add(nm);
+                    urls.add(s.url);
+                }
+            }
+            if (!names.isEmpty()) {
+                StringBuilder sb = new StringBuilder(ip);
+                sb.append(" / ");
+                for (int k = 0; k < names.size() && k < 3; k++) {
+                    if (k > 0) {
+                        sb.append("、");
+                    }
+                    sb.append(names.get(k));
+                }
+                if (names.size() > 3) {
+                    sb.append(" 等 ").append(names.size()).append(" 个共享");
+                }
+                Item it = new Item(sb.toString(), urls.get(0), true, 0, true);
+                it.auth = (user == null ? "" : user) + "\n" + (pass == null ? "" : pass);
+                it.shareNames = names.toArray(new String[0]);
+                it.shareUrls = urls.toArray(new String[0]);
+                out.add(it);
+            } else {
+                // 端口开放但没列出共享 → 主机条目，点击进入填写账号（地址已确定）
+                out.add(new Item(ip + "（SMB 共享，点击填写账号）",
+                        "host:" + ip, true, 0, true));
+            }
+        }
+
+        // 3) 补充 SSDP 发现的 DLNA / UPnP 媒体服务器（按 IP 去重，避免与 SMB 主机重复）
+        List<String> dlna = discoverMediaServers(ctx, Math.min(timeoutMs, 2500));
+        for (String loc : dlna) {
+            try {
+                String h = new URL(loc).getHost();
+                if (h != null && h.length() > 0 && seenIps.add(h)) {
+                    out.add(new Item("DLNA 媒体服务器 " + h,
+                            "dlna:" + loc, true, 0, true));
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return out;
+    }
+
+    /** 把 jcifs / 网络异常转成用户能看懂的中文原因 */
+    public static String describeFailure(Throwable t) {
+        String msg = t == null ? "" : (t.getMessage() == null ? "" : t.getMessage());
+        String low = msg.toLowerCase(Locale.US);
+        if (low.contains("logon failure") || low.contains("access denied")
+                || low.contains("account is not") || low.contains("bad password")
+                || low.contains("invalid credentials")) {
+            return "用户名或密码错误；若共享端是 Windows，请确认已开启「文件和打印机共享」并使用系统账号密码";
+        }
+        if (low.contains("network name cannot be found") || low.contains("not enough resources")
+                || low.contains("operation failed: 0xc0000135")) {
+            return "共享名不存在，请检查地址中的共享名是否正确（如 192.168.1.100/影片）";
+        }
+        if (low.contains("smb1") || low.contains("smb2") || low.contains("dialect")
+                || low.contains("protocol")) {
+            return "协议协商失败：请确认共享端开启了 SMB2/SMB3 文件共享";
+        }
+        if (low.contains("connection refused") || low.contains("failed to connect to server")
+                || low.contains("network is unreachable") || low.contains("no route to host")) {
+            return "连不上共享主机：确认同 WiFi、共享端已开机并开启文件共享、路由器未开启 AP/无线隔离";
+        }
+        if (low.contains("timeout") || low.contains("timed out")) {
+            return "连接超时：确认同 WiFi、IP 正确、共享端防火墙放行 445/139 端口";
+        }
+        if (low.contains("unknown host") || low.contains("not found")) {
+            return "找不到主机：请直接输入 IP（如 192.168.1.100/share），避免用主机名";
+        }
+        return msg.length() > 0 ? msg : "连接失败，请检查地址/账号/共享权限";
+    }
+
     // ===================== DLNA / UPnP =====================
 
     /** SSDP 发现同网段 UPnP 媒体服务器，返回设备描述 URL */
     public static List<String> discoverMediaServers(int timeoutMs) {
+        return discoverMediaServers(null, timeoutMs);
+    }
+
+    /** 带 MulticastLock 的 SSDP 发现（Android 接收组播响应需持锁） */
+    public static List<String> discoverMediaServers(Context ctx, int timeoutMs) {
         List<String> locations = new ArrayList<String>();
         Set<String> seen = new HashSet<String>();
+        WifiManager.MulticastLock lock = null;
+        if (ctx != null) {
+            try {
+                WifiManager wm = (WifiManager) ctx.getSystemService(Context.WIFI_SERVICE);
+                if (wm != null) {
+                    lock = wm.createMulticastLock("tvdesk-ssdp");
+                    lock.setReferenceCounted(false);
+                    lock.acquire();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
         DatagramSocket sock = null;
         try {
             sock = new DatagramSocket();
@@ -191,6 +460,12 @@ public final class NetShare {
         } finally {
             if (sock != null) {
                 sock.close();
+            }
+            if (lock != null) {
+                try {
+                    lock.release();
+                } catch (Throwable ignored) {
+                }
             }
         }
         return locations;
@@ -235,6 +510,21 @@ public final class NetShare {
                 out.addAll(browseContainer(svc[0], svc[1], "0"));
             } catch (Throwable ignored) {
             }
+        }
+        sort(out);
+        return out;
+    }
+
+    /** 浏览单个 DLNA 媒体服务器（按其设备描述 URL） */
+    public static List<Item> browseDlnaAt(String descUrl) {
+        List<Item> out = new ArrayList<Item>();
+        String[] svc = contentDirectoryService(descUrl);
+        if (svc == null) {
+            return out;
+        }
+        try {
+            out.addAll(browseContainer(svc[0], svc[1], "0"));
+        } catch (Throwable ignored) {
         }
         sort(out);
         return out;
@@ -394,10 +684,8 @@ public final class NetShare {
     public static String startSmbProxy(String smbUrl, String auth) {
         stopSmbProxy();
         try {
-            NtlmPasswordAuthentication ntlm = parseAuth(auth);
-            currentSmbFile = ntlm == null ? new SmbFile(smbUrl) : new SmbFile(smbUrl, ntlm);
-            currentSmbFile.setConnectTimeout(8000);
-            currentSmbFile.setReadTimeout(15000);
+            CIFSContext ctx = parseAuth(auth);
+            currentSmbFile = new SmbFile(smbUrl, ctx);
             currentAuth = auth;
             proxyRunning = true;
             proxyServer = new ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"));
@@ -426,13 +714,13 @@ public final class NetShare {
         }
     }
 
-    private static NtlmPasswordAuthentication parseAuth(String auth) {
+    private static CIFSContext parseAuth(String auth) {
         if (auth == null || auth.length() == 0) {
-            return null;
+            return baseContext().withAnonymousCredentials();
         }
         String[] parts = auth.split("\n", -1);
         if (parts.length < 2) {
-            return null;
+            return baseContext().withAnonymousCredentials();
         }
         return auth(parts[0], parts[1]);
     }

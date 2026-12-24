@@ -28,14 +28,14 @@ call "%BT%\aapt2.exe" link -o %OUT%\base.apk -I "%PLATFORM%" --manifest AndroidM
 if errorlevel 1 goto :err
 
 echo [3/7] javac
-"%JAVA_HOME%\bin\javac.exe" -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath "%PLATFORM%" -d %OUT%\classes src\com\tvdesk\desk\*.java %OUT%\gen\com\tvdesk\desk\R.java
+"%JAVA_HOME%\bin\javac.exe" -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath "%PLATFORM%" -cp "libs\jcifs-tvdesk.jar;libs\bcprov-jdk15on-1.60.jar;libs\zxing-core-3.3.3.jar" -d %OUT%\classes src\com\tvdesk\desk\*.java %OUT%\gen\com\tvdesk\desk\R.java
 if errorlevel 1 goto :err
 
 echo [4/7] d8 dex
 pushd %OUT%\classes
 "%JAR%" cf ..\classes.jar .
 popd
-"%JAVA%" -cp "%BT%\lib\d8.jar" com.android.tools.r8.D8 --release --min-api 19 --lib "%PLATFORM%" --output %OUT%\dex %OUT%\classes.jar libs\jcifs-1.3.17.jar libs\zxing-core-3.3.3.jar
+"%JAVA%" -cp "%BT%\lib\d8.jar" com.android.tools.r8.D8 --release --min-api 19 --lib "%PLATFORM%" --output %OUT%\dex %OUT%\classes.jar libs\jcifs-tvdesk.jar libs\bcprov-jdk15on-1.60.jar libs\zxing-core-3.3.3.jar
 if errorlevel 1 goto :err
 
 echo [5/7] pack dex

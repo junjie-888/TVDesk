@@ -31,6 +31,7 @@ public class NetShareActivity extends BaseActivity {
     private static final int MODE_MENU = 0;
     private static final int MODE_FORM = 1;
     private static final int MODE_LIST = 2;
+    private static final int MODE_HISTORY = 3;
 
     private TextView tvTitle;
     private TextView tvStatus;
@@ -54,6 +55,7 @@ public class NetShareActivity extends BaseActivity {
     private String currentSmbUser;
     private String currentSmbPass;
     private boolean busy;
+    private boolean qrHidePath; // 扫描进入时地址已确定，扫码只填账号密码
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,9 +94,21 @@ public class NetShareActivity extends BaseActivity {
             public void onItemClick(android.widget.AdapterView<?> parent, View view, int position, long id) {
                 if (mode == MODE_LIST) {
                     openItem(items.get(position));
+                } else if (mode == MODE_HISTORY) {
+                    onHistoryClick(position);
                 } else {
                     onMenuClick(position);
                 }
+            }
+        });
+        lvList.setOnItemLongClickListener(new android.widget.AdapterView.OnItemLongClickListener() {
+            @Override
+            public boolean onItemLongClick(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                if (mode == MODE_HISTORY) {
+                    confirmDeleteHistory(position);
+                    return true;
+                }
+                return false;
             }
         });
 
@@ -138,8 +152,12 @@ public class NetShareActivity extends BaseActivity {
         tvHint.setText(R.string.net_hint);
         tvStatus.setText("");
         items.clear();
+        items.add(new NetShare.Item(getString(R.string.net_scan_lan), "lan", false, 0, true));
         items.add(new NetShare.Item(getString(R.string.net_scan_dlna), "dlna", false, 0, true));
         items.add(new NetShare.Item(getString(R.string.net_manual_smb), "smb", false, 0, true));
+        if (!NetPrefs.history(this).isEmpty()) {
+            items.add(new NetShare.Item(getString(R.string.net_history), "history", false, 0, true));
+        }
         if (NetPrefs.hasSmb(this)) {
             items.add(new NetShare.Item(getString(R.string.net_saved_smb)
                     + "：" + NetPrefs.smbPath(this), "saved", false, 0, true));
@@ -154,13 +172,114 @@ public class NetShareActivity extends BaseActivity {
             return;
         }
         String action = items.get(pos).url;
-        if ("dlna".equals(action)) {
+        if ("lan".equals(action)) {
+            scanLan();
+        } else if ("dlna".equals(action)) {
             scanDlna();
         } else if ("smb".equals(action)) {
-            showForm(false);
+            showForm(false, false);
+        } else if ("history".equals(action)) {
+            showHistory();
         } else if ("saved".equals(action)) {
             connectSmb(NetPrefs.smbPath(this), NetPrefs.smbUser(this), NetPrefs.smbPass(this));
         }
+    }
+
+    // ===================== 历史连接 =====================
+
+    private void showHistory() {
+        mode = MODE_HISTORY;
+        stopQrServer();
+        qrHidePath = false;
+        qrPanel.setVisibility(View.GONE);
+        lvList.setVisibility(View.VISIBLE);
+        panelForm.setVisibility(View.GONE);
+        tvTitle.setText(R.string.net_history);
+        tvHint.setText(R.string.net_history_hint);
+        tvStatus.setText("");
+        items.clear();
+        List<NetPrefs.History> hs = NetPrefs.history(this);
+        for (NetPrefs.History h : hs) {
+            String sub = h.user.length() > 0 ? "用户名：" + h.user : "匿名";
+            NetShare.Item it = new NetShare.Item(h.path, "hist:" + h.path, false, 0, true);
+            it.auth = sub;
+            items.add(it);
+        }
+        adapter.notifyDataSetChanged();
+        lvList.requestFocus();
+        lvList.setSelection(0);
+    }
+
+    private void onHistoryClick(int pos) {
+        if (pos < 0 || pos >= items.size()) {
+            return;
+        }
+        List<NetPrefs.History> hs = NetPrefs.history(this);
+        if (pos >= hs.size()) {
+            return;
+        }
+        NetPrefs.History h = hs.get(pos);
+        connectSmb(h.path, h.user, h.pass(this));
+    }
+
+    private void confirmDeleteHistory(final int pos) {
+        List<NetPrefs.History> hs = NetPrefs.history(this);
+        if (pos < 0 || pos >= hs.size()) {
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.net_history_del_title)
+                .setMessage(hs.get(pos).path)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.net_history_del_ok, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        NetPrefs.removeHistory(NetShareActivity.this, pos);
+                        showHistory();
+                        Toast.makeText(NetShareActivity.this, R.string.net_history_deleted,
+                                Toast.LENGTH_SHORT).show();
+                    }
+                }).show();
+    }
+
+    /** 扫描局域网文件共享服务（SMB 主机/共享 + DLNA 媒体服务器） */
+    private void scanLan() {
+        if (busy) {
+            return;
+        }
+        busy = true;
+        mode = MODE_LIST;
+        currentSmbUser = NetPrefs.smbUser(this);
+        currentSmbPass = NetPrefs.smbPass(this);
+        tvTitle.setText(R.string.net_scan_lan);
+        tvStatus.setText(R.string.net_scanning);
+        tvHint.setText(R.string.net_lan_scan_hint);
+        items.clear();
+        adapter.notifyDataSetChanged();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final List<NetShare.Item> found = NetShare.scanLanShares(
+                        NetShareActivity.this, currentSmbUser, currentSmbPass, 350);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        busy = false;
+                        items.clear();
+                        items.addAll(found);
+                        adapter.notifyDataSetChanged();
+                        tvStatus.setText(getString(R.string.net_found, found.size()));
+                        if (found.isEmpty()) {
+                            tvHint.setText(R.string.net_lan_empty);
+                        } else {
+                            tvHint.setText(R.string.net_lan_list_hint);
+                            lvList.requestFocus();
+                            lvList.setSelection(0);
+                        }
+                    }
+                });
+            }
+        }).start();
     }
 
     private void scanDlna() {
@@ -199,11 +318,17 @@ public class NetShareActivity extends BaseActivity {
     }
 
     private void showForm(boolean saved) {
+        showForm(saved, false);
+    }
+
+    /** hidePath=true：地址已由扫描结果确定，扫码页只需填账号密码 */
+    private void showForm(boolean saved, boolean hidePath) {
         mode = MODE_FORM;
+        qrHidePath = hidePath;
         lvList.setVisibility(View.GONE);
         panelForm.setVisibility(View.VISIBLE);
         tvTitle.setText(R.string.net_manual_smb);
-        tvHint.setText(R.string.net_form_hint);
+        tvHint.setText(hidePath ? R.string.net_form_hint_scan : R.string.net_form_hint);
         tvStatus.setText("");
         etPath.setText(saved ? NetPrefs.smbPath(this) : "");
         etUser.setText(saved ? NetPrefs.smbUser(this) : "");
@@ -251,8 +376,9 @@ public class NetShareActivity extends BaseActivity {
                             items.addAll(found);
                             adapter.notifyDataSetChanged();
                             tvStatus.setText(getString(R.string.net_found, found.size()));
-                            // 连接成功才加密保存凭据
+                            // 连接成功才加密保存凭据并写入历史连接
                             NetPrefs.saveSmb(NetShareActivity.this, path, user, pass);
+                            NetPrefs.addHistory(NetShareActivity.this, path, user, pass);
                             lvList.requestFocus();
                         }
                     });
@@ -262,14 +388,14 @@ public class NetShareActivity extends BaseActivity {
                         public void run() {
                             busy = false;
                             tvStatus.setText("");
-                            Toast.makeText(NetShareActivity.this,
-                                    getString(R.string.net_fail) + "\n" + t.getMessage(),
-                                    Toast.LENGTH_LONG).show();
+                            String why = NetShare.describeFailure(t);
                             showForm(true);
                             // 保留刚才填写的地址/账号，方便修改后重试
                             etPath.setText(path);
                             etUser.setText(user);
                             etPass.setText(pass);
+                            tvHint.setText(getString(R.string.net_fail) + "：" + why);
+                            Toast.makeText(NetShareActivity.this, why, Toast.LENGTH_LONG).show();
                         }
                     });
                 }
@@ -279,6 +405,70 @@ public class NetShareActivity extends BaseActivity {
 
     private void openItem(NetShare.Item item) {
         if (item == null) {
+            return;
+        }
+        // 扫描发现的 SMB 主机（端口开放但需账号）→ 打开表单预填地址，扫码免填服务器地址
+        if (item.url != null && item.url.startsWith("host:")) {
+            showForm(false, true);
+            etPath.setText("smb://" + item.url.substring(5) + "/");
+            etUser.setText(NetPrefs.smbUser(this));
+            etPass.setText("");
+            tvHint.setText(R.string.net_host_need_auth);
+            return;
+        }
+        // 扫描发现的服务器含多个共享 → 弹出共享选择
+        if (item.shareNames != null && item.shareNames.length > 1) {
+            final String[] names = item.shareNames;
+            final String[] urls = item.shareUrls;
+            final String auth = item.auth;
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.net_pick_share)
+                    .setItems(names, new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog, int which) {
+                            if (which < 0 || which >= urls.length) {
+                                return;
+                            }
+                            NetShare.Item sub = new NetShare.Item(names[which], urls[which],
+                                    true, 0, true);
+                            sub.auth = auth;
+                            openItem(sub);
+                        }
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return;
+        }
+        // 扫描发现的 DLNA 媒体服务器 → 列出其视频
+        if (item.url != null && item.url.startsWith("dlna:")) {
+            final String loc = item.url.substring(5);
+            if (busy) {
+                return;
+            }
+            busy = true;
+            tvTitle.setText(item.title);
+            tvStatus.setText(R.string.net_scanning);
+            items.clear();
+            adapter.notifyDataSetChanged();
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    final List<NetShare.Item> found = NetShare.browseDlnaAt(loc);
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            busy = false;
+                            items.clear();
+                            items.addAll(found);
+                            adapter.notifyDataSetChanged();
+                            tvStatus.setText(getString(R.string.net_found, found.size()));
+                            tvHint.setText(R.string.net_list_hint);
+                            lvList.requestFocus();
+                            lvList.setSelection(0);
+                        }
+                    });
+                }
+            }).start();
             return;
         }
         if (item.isDir) {
@@ -311,17 +501,19 @@ public class NetShareActivity extends BaseActivity {
                                 adapter.notifyDataSetChanged();
                                 tvTitle.setText(currentSmbPath);
                                 tvStatus.setText(getString(R.string.net_found, found.size()));
+                                NetPrefs.addHistory(NetShareActivity.this, currentSmbPath,
+                                        currentSmbUser, currentSmbPass);
                                 lvList.setSelection(0);
                             }
                         });
-                    } catch (Throwable t) {
+                    } catch (final Throwable t) {
                         runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
                                 busy = false;
                                 tvStatus.setText("");
-                                Toast.makeText(NetShareActivity.this, R.string.net_fail,
-                                        Toast.LENGTH_SHORT).show();
+                                Toast.makeText(NetShareActivity.this,
+                                        NetShare.describeFailure(t), Toast.LENGTH_LONG).show();
                             }
                         });
                     }
@@ -358,7 +550,9 @@ public class NetShareActivity extends BaseActivity {
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        etPath.setText(path);
+                        if (!qrHidePath) {
+                            etPath.setText(path);
+                        }
                         etUser.setText(user);
                         etPass.setText(pass);
                         stopQrServer();
@@ -368,7 +562,7 @@ public class NetShareActivity extends BaseActivity {
                     }
                 });
             }
-        });
+        }, qrHidePath);
         String url = qrServer.start(this);
         if (url == null) {
             stopQrServer();
@@ -474,8 +668,16 @@ public class NetShareActivity extends BaseActivity {
             title.setText(it.title);
             if (mode == MODE_MENU) {
                 sub.setText("");
+            } else if (mode == MODE_HISTORY) {
+                sub.setText(it.auth == null ? "" : it.auth);
+            } else if (it.shareNames != null && it.shareNames.length > 1) {
+                sub.setText("共 " + it.shareNames.length + " 个共享 · 点击选择");
+            } else if (it.url != null && it.url.startsWith("host:")) {
+                sub.setText("SMB 主机 · 点击进入并填写账号");
+            } else if (it.url != null && it.url.startsWith("dlna:")) {
+                sub.setText("DLNA 媒体服务器 · 点击查看视频");
             } else if (it.isDir) {
-                sub.setText("目录");
+                sub.setText("共享目录");
             } else {
                 sub.setText(it.size > 0
                         ? (it.size / 1024 / 1024) + " MB　·　" + it.url

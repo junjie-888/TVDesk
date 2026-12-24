@@ -38,9 +38,16 @@ public class QrInputServer {
     private ServerSocket server;
     private volatile boolean running;
     private final ResultCallback callback;
+    private boolean hidePath;
 
     public QrInputServer(ResultCallback cb) {
+        this(cb, false);
+    }
+
+    /** hidePath=true 时手机端不显示「共享地址」输入框（地址已由扫描结果确定） */
+    public QrInputServer(ResultCallback cb, boolean hidePath) {
         this.callback = cb;
+        this.hidePath = hidePath;
     }
 
     /** 获取本机局域网 IP（优先 WiFi，其次枚举网卡） */
@@ -155,9 +162,9 @@ public class QrInputServer {
                 if (callback != null) {
                     callback.onReceived(path, user, pass);
                 }
-                response = page(true);
+                response = page(true, hidePath);
             } else {
-                response = page(false);
+                response = page(false, hidePath);
             }
             OutputStream os = client.getOutputStream();
             String header = "HTTP/1.1 200 OK\r\n"
@@ -195,18 +202,22 @@ public class QrInputServer {
         return out;
     }
 
-    private static String page(boolean submitted) {
+    private static String page(boolean submitted, boolean hidePath) {
         String tip = submitted ? "<p style='color:#2ecc71;font-weight:bold'>已发送到电视，请查看电视屏幕</p>" : "";
+        String pathBlock = hidePath ? ""
+                : "<label style='display:block;margin-top:14px'>共享地址</label>"
+                + "<input name='path' placeholder='192.168.1.100/share' style='width:100%;padding:12px;font-size:16px;box-sizing:border-box;background:#1b2437;color:#fff;border:1px solid #33425e;border-radius:8px'>";
         return "<!doctype html><html><head><meta charset='utf-8'>"
                 + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
                 + "<title>TVDesk 扫码输入</title></head>"
                 + "<body style='font-family:sans-serif;background:#0f1522;color:#e3eaf6;padding:24px;max-width:480px;margin:auto'>"
                 + "<h2 style='color:#5a93ff'>TVDesk 网络共享</h2>"
-                + "<p style='color:#8b99af'>在手机填写 SMB 共享信息，提交后自动填入电视</p>"
+                + "<p style='color:#8b99af'>" + (hidePath
+                        ? "服务器地址已由扫描结果确定，只需填写账号密码，提交后自动填入电视"
+                        : "在手机填写 SMB 共享信息，提交后自动填入电视") + "</p>"
                 + tip
                 + "<form method='post' action='/'>"
-                + "<label style='display:block;margin-top:14px'>共享地址</label>"
-                + "<input name='path' placeholder='192.168.1.100/share' style='width:100%;padding:12px;font-size:16px;box-sizing:border-box;background:#1b2437;color:#fff;border:1px solid #33425e;border-radius:8px'>"
+                + pathBlock
                 + "<label style='display:block;margin-top:14px'>用户名（可选）</label>"
                 + "<input name='user' style='width:100%;padding:12px;font-size:16px;box-sizing:border-box;background:#1b2437;color:#fff;border:1px solid #33425e;border-radius:8px'>"
                 + "<label style='display:block;margin-top:14px'>密码（可选）</label>"
